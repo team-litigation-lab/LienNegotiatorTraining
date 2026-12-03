@@ -65,8 +65,8 @@ window.LN_COURSE = {
           link: "https://www.canva.com/design/DAGthtOQUg4/8AoCnBiC8yWJGOM_zLUXjg/view" },
         { id: "d1-video", kind: "video", title: "The Lien Negotiator Role, Pt. 1",
           link: "https://drive.google.com/file/d/1rmdqifC5m_3c9FYDZkrzsUampVKmUMaY/view" },
-        { id: "d1-liens-lab", kind: "practice", sim: "lv1-sim", title: "Practice Lab: Liens and the Settlement Math", label: "Practice Lab", note: "Sort a file's liens by type, work a settlement down to the client's net, and put the first verification calls in order." },
-        { id: "d1-reduction-lab", kind: "practice", sim: "negotiation", title: "Practice Lab: Reduction Call with a Provider", label: "Practice Lab", note: "Work out the figures first, then take the call with a provider's billing office." },
+        { id: "d1-liens-lab", kind: "practice", sim: "lv1-sim", title: "Simulation: Liens and the Settlement Math", label: "Simulation", note: "Work John Doe's settled file: read the incoming documents, send and log the LV requests, then check the balances that come back and work out John's net." },
+        { id: "d1-reduction-lab", kind: "practice", sim: "negotiation", title: "Simulation: Reduction Call with a Provider", label: "Simulation", note: "Work out the figures first, then take the call with a provider's billing office." },
         { id: "d1-check", kind: "practice", sim: "ln1-check", title: "Knowledge Check", label: "Knowledge Check", note: "Questions on today's lesson, scored out of 100, with feedback on every answer." }
       ]
     },
@@ -101,7 +101,7 @@ window.LN_COURSE = {
           link: "https://www.canva.com/design/DAHabx7BhKE/BPidIfAISKJuol56ntSmZg/view" },
         { id: "d2-video", kind: "video", title: "The Lien Negotiator Role, Pt. 2",
           link: "https://drive.google.com/file/d/1sUjQCpEqkrvf802Ck23aajx4Z2ox8zgE/view" },
-        { id: "d2-plans-lab", kind: "practice", sim: "plans", title: "Practice Lab: ERISA & Government Plans", label: "Practice Lab", note: "Work a health plan's lien to the final payoff, then sort six plans' documents by the rules that govern them." },
+        { id: "d2-plans-lab", kind: "practice", sim: "plans", title: "Simulation: ERISA & Government Plans", label: "Simulation", note: "Work a health plan's lien to the final payoff, audit a second plan's lien, then act on the ERISA and government plan letters on three files." },
         { id: "d2-tools", kind: "tools", title: "Know Your Tools", label: "Know Your Tools",
           note: "Everything you use to work a settled case, before you start yours.",
           items: [
@@ -216,7 +216,7 @@ window.LN_COURSE = {
               ["Example", "DOE, JOHN TEST - Closing Statement and Settlement Release Form/s"]
             ], pre: "Good day!\n\nCongratulations on your case settlement! I hope this message finds you well. Please find attached your closing statement and settlement release for your review and signature. Kindly review the documents, sign them, and return them to me once completed.\n\nIf you have any questions, please feel free to reach out.\n\nThank you for your prompt attention.\n\nBest regards," }
           ] },
-        { id: "d3-closing-lab", kind: "practice", sim: "disbursement", title: "Practice Lab: Closing & Disbursement", label: "Practice Lab", note: "Square the final figures, match the net sheet to the closing statement, and disburse in the right order." },
+        { id: "d3-closing-lab", kind: "practice", sim: "disbursement", title: "Simulation: Closing & Disbursement", label: "Simulation", note: "Square the final figures, match the net sheet to the closing statement, and disburse in the right order." },
         { id: "d3-lab", kind: "lab", stage: "day3", title: "Your Case: Updated Bills, Reductions and the Closing Statement", label: "Case Activity", group: "Live Demo · Your Case",
           note: "Continue your case, step by step, just like the demo: request updated bills and payoffs where the file is out of date (the provider sends the corrected bill), send your Reduction Requests, finalize the Net Sheet, draft the Closing Statement, and send it with the Settlement Release Form(s) to the client." },
         { id: "d3-netsheet", kind: "netsheet", stage: "final", title: "The Final Net Sheet", label: "Final Net Sheet", group: "Live Demo · Your Case",
