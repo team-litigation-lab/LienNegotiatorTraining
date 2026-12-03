@@ -118,7 +118,7 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
     await p.click('#day-2 .module-start-btn'); await p.waitForSelector('.obj-list li');
     await p.click('.stage-bar .btn-primary'); await p.waitForSelector('.stage');
     await p.click('text=Slide Map'); await p.click('#overlay .map-list li:nth-child(3) button');
-    await p.waitForSelector('.stage-module'); assert.match(await p.textContent(".step-count"), /Step 3 of 8/);   // Day 2: agenda, 6 modules (its video is on the Day card), wrap-up
+    await p.waitForSelector('.stage-module'); assert.match(await p.textContent(".step-count"), /Step 3 of 7/);   // Day 2: agenda, 5 modules (its video is on the Day card, its simulation in the Practice Lab), wrap-up
     await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
     // 🎬 a day's videos open from its Day card, not as a step
     await p.click('#day-3 .dc-vid'); await p.waitForSelector('#overlay .vid-panel');
