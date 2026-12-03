@@ -26,6 +26,13 @@ JSON.parse(fs.readFileSync(path.join(ROOT, 'wrangler.json'), 'utf8'));
 const ctx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/ln-course.js'), 'utf8'), ctx);
 const { LN_COURSE, lnEmbed } = ctx.window;
+// the practice labs and knowledge checks (js/cs-practice.js and js/*-practice.js / js/*-checks.js add to window.CS_PRACTICE)
+for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter((f) => /-(practice|checks)\.js$/.test(f)).sort((a, b) => (a === 'cs-practice.js' ? -1 : b === 'cs-practice.js' ? 1 : 0))) vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'), ctx);
+const SIMS = ctx.window.CS_PRACTICE || {};
+for (const [k, sim] of Object.entries(SIMS)) for (const sc of sim.scenarios || []) for (const st of sc.steps || []) {
+  if (st.t === 'choice' && ((st.options || []).filter((o) => o.ok).length !== 1 || st.options.some((o) => !o.fb))) fail.push(`practice ${k}: "${st.q}" needs exactly one right option, and feedback on every option`);
+  if (st.t === 'fields' && (st.fields || []).some((f) => { try { new RegExp(f.re, 'i'); return !f.answer; } catch (e) { return true; } })) fail.push(`practice ${k}: "${st.q}" has a box without a valid rule or answer`);
+}
 const ids = new Set(), days = new Set();
 let n = 0;
 for (const d of LN_COURSE.days) {
@@ -37,7 +44,8 @@ for (const d of LN_COURSE.days) {
     n++;
     if (ids.has(m.id)) fail.push(`js/ln-course.js: module id ${m.id} repeats`);
     ids.add(m.id);
-    if (!['deck', 'video', 'files', 'questions', 'guide', 'lab', 'videos', 'tools', 'netsheet'].includes(m.kind)) fail.push(`js/ln-course.js: ${m.id} kind must be deck, video, files, questions, guide, lab, videos, tools or netsheet`);
+    if (m.kind === 'practice' && !SIMS[m.sim]) fail.push(`js/ln-course.js: ${m.id} names practice "${m.sim}", which isn't in the practice files`);
+    if (!['deck', 'video', 'files', 'questions', 'guide', 'lab', 'videos', 'tools', 'netsheet', 'practice'].includes(m.kind)) fail.push(`js/ln-course.js: ${m.id} kind must be deck, video, files, questions, guide, lab, videos, tools or netsheet`);
     if (m.kind === 'netsheet' && !['initial', 'final'].includes(m.stage)) fail.push(`js/ln-course.js: ${m.id} (netsheet) needs stage "initial" or "final"`);
     if (m.kind === 'tools' && (!Array.isArray(m.items) || m.items.some((t) => !t.name || !t.what))) fail.push(`js/ln-course.js: ${m.id} needs items, each a name and what it does`);
     if (m.kind === 'questions' && m.questions && m.questions.some((q) => !Array.isArray(q.keys) || q.keys.length < 3 || q.keys.some((g) => !Array.isArray(g) || !g.length))) fail.push(`js/ln-course.js: ${m.id}: every question needs at least 3 key-concept groups for the automated grader`);

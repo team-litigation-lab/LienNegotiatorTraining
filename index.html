@@ -478,11 +478,67 @@ body::before{opacity:.40;}
   main.main-player .obj-list li,main.main-player .outline{font-size:14.5px;}
   main.main-player ~ .footer-note{padding:6px 24px 10px;}
 }
+.stage-module:has(.px-box) .stage-body{overflow-y:auto;}
+.px-box{display:flex;flex-direction:column;gap:10px;color:var(--ink);}
+.px-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#E3E6F2;font-size:13px;}
+.px-card{background:#FBF9F6;border-radius:12px;padding:12px 16px;}
+.px-card h3{margin:0 0 6px;font-size:20px;color:var(--navy);}
+.px-card p{margin:0 0 8px;}
+.px-meta{font-size:13.5px;color:#4A5160;}
+.px-brief ul{margin:6px 0 0;padding-left:18px;font-size:14px;}
+.px-line{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;padding:8px 12px;border-left:4px solid var(--orange);background:#F1EEE8;border-radius:6px;}
+.px-who{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7A4A1D;}
+.px-say{font-size:15px;font-style:italic;}
+.px-q{font-weight:700;font-size:15.5px;}
+.px-opts{display:flex;flex-direction:column;gap:6px;}
+.px-opt{text-align:left;padding:10px 14px;border-radius:10px;border:1.5px solid #CFC9BF;background:#fff;color:var(--ink);font:inherit;font-size:14.5px;cursor:pointer;min-height:44px;}
+.px-opt:hover:not(:disabled),.px-opt:focus-visible{border-color:var(--orange);outline:none;}
+.px-opt:disabled{cursor:default;opacity:.75;}
+.px-opt.ok{border-color:#11734b;background:#E3F3EA;opacity:1;}
+.px-opt.bad{border-color:#b10202;background:#FBE4E1;opacity:1;}
+.px-fb{margin-top:8px;padding:8px 12px;border-radius:8px;font-size:14px;}
+.px-fb.ok{background:#E3F3EA;color:#0E5A3A;}
+.px-fb.bad{background:#FBE4E1;color:#8A1C12;}
+.px-fields{display:flex;flex-direction:column;gap:6px;}
+.px-fields .field input,.px-num input{width:100%;}
+.px-order{margin:0 0 8px;padding-left:22px;display:flex;flex-direction:column;gap:4px;font-size:14.5px;}
+.px-order li.ok{color:#0E5A3A;} .px-order li.bad{color:#8A1C12;}
+.px-should{font-size:13px;color:#4A5160;}
+.px-next{display:flex;justify-content:flex-end;margin-top:10px;}
+
+/* 📅 the agenda: the Classroom Activity pattern */
+.ag{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;height:100%;min-height:0;}
+.ag-seq,.ag-focus{min-height:0;display:flex;flex-direction:column;}
+.ag-seq{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px 20px;}
+.ag h3,.ag h4{font-family:'Montserrat',Inter,system-ui,sans-serif;}
+.ag h3{margin:0 0 14px;font-size:17px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;}
+.ag-seq h3{color:#E6E8F2;}
+.ag-list{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;}
+.ag-row{display:flex;align-items:center;gap:16px;width:100%;text-align:left;font:inherit;cursor:pointer;color:#fff;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:12px 16px;}
+.ag-row:hover{background:rgba(255,255,255,.12);border-color:rgba(240,192,138,.6);}
+.ag-n{flex:none;font-family:'League Spartan','Montserrat',sans-serif;font-weight:800;font-size:26px;color:#F0A35E;min-width:38px;}
+.ag-t{flex:1;min-width:0;font-weight:800;font-size:19px;line-height:1.25;}
+.ag-tag{flex:none;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  background:rgba(255,255,255,.16);color:#fff;}
+.ag-tag-a{background:linear-gradient(180deg,#8a5a1c,#6e4512);color:#fff;}
+.ag-focus{background:#fff;color:#1E2340;border-radius:16px;padding:22px 26px;overflow:auto;}
+.ag-focus h3{color:#1E2340;}
+.ag-focus-line{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding-bottom:16px;border-bottom:1px solid #E2E5EE;font-size:22px;font-weight:700;}
+.ag-sq{flex:none;width:14px;height:14px;border-radius:3px;background:#2B4C9B;}
+.ag-focus h4{margin:4px 0 8px;font-size:15px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#A4501A;}
+.ag-obj{margin:0 0 18px;font-size:21px;line-height:1.45;font-weight:600;}
+.ag-keys{margin:0;padding-left:22px;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;row-gap:8px;font-size:18px;font-weight:700;line-height:1.3;}
+@media (max-width:900px){ .ag{grid-template-columns:1fr;height:auto;} .ag-keys{grid-template-columns:1fr;} }
 </style>
 <link rel="stylesheet" href="/css/ln-deck.css?v=2026.11.26">
 <script src="/js/portal-gate.js?v=2026.11.27-session"></script>
 <script src="/js/lsh-session.js?v=1"></script>   <!-- 🔓 signed in until 8 hours with no activity (before the page reads its tokens) -->
 <script src="/js/ln-course.js?v=2026.11.11"></script>
+<script src="/js/cs-practice.js?v=2026.12.03a"></script>
+<script src="/js/hs-practice.js?v=2026.12.03a"></script>
+<script src="/js/lv-practice.js?v=2026.12.03a"></script>
+<script src="/js/ln-checks.js?v=2026.12.03a"></script>
 <script src="/js/ln-desk-cases.js?v=2026.11.12"></script>
 <style>html.lsh-booting #app{visibility:hidden;}</style>
 <script>document.documentElement.classList.add("lsh-booting");setTimeout(function(){document.documentElement.classList.remove("lsh-booting");},4000);</script>
@@ -631,6 +687,7 @@ const KIND = {
   video: { icon: "▶", label: "Recorded Session", chip: "🎬 The Video" },
   files: { icon: "📄", label: "Handouts", chip: "📄 The Handouts" },
   questions: { icon: "✍️", label: "Process Questions", chip: "✍️ Your Answers" },
+  practice: { icon: "🎯", label: "Practice Session", chip: "🎯 Practice" },
   guide: { icon: "🧭", label: "Guide", chip: "🧭 The Guide" },
   lab: { icon: "🗂", label: "Case Activity", chip: "🗂 The Lien Desk" },
   videos: { icon: "🎬", label: "Videos", chip: "🎬 The Videos" },
@@ -821,6 +878,35 @@ function showSlideMap(){
 function frameFull(id){ const el = document.getElementById(id), req = el && (el.requestFullscreen || el.webkitRequestFullscreen); if(req) try{ const r = req.call(el); if(r && r.catch) r.catch(() => {}); }catch(e){} }
 function stageFullScreen(){ const el = document.querySelector(".stage"); if(el && el.requestFullscreen) el.requestFullscreen().catch(() => {}); }
 
+/* 📅 The day's agenda, as the Foundational Training's Classroom Activity page has it: the Activity & Task Sequence
+   (each module, numbered, with what you do in it; a click goes to its step) and Today's Focus (the day's focus, its
+   objective and the key takeaways). A day can set focus, objective and takeaways; else theme, objectives and topics. */
+const AGENDA_TAG = { slides: "Lesson", deck: "Lesson", video: "Watch", videos: "Watch & Do", guide: "Read & Do", files: "Read",
+  tools: "Read & Do", practice: "Practice", questions: "Assessment", lab: "Case Work", netsheet: "Case Work" };
+function agendaHtml(d){
+  const steps = stepsOf(d);
+  const first = (m) => steps.findIndex((st) => st.type === "module" && st.module.id === m.id);
+  const tag = (m) => /check/i.test(m.title) ? "Assessment" : /simulation/i.test(m.title + " " + (m.label || "")) ? "Simulation" : AGENDA_TAG[m.kind] || "Activity";
+  const rows = d.modules.map((m, k) => {
+    const t = tag(m), assess = t === "Assessment";
+    return `<button type="button" class="ag-row" onclick="stepTo(${first(m)})"><span class="ag-n">${String(k + 1).padStart(2, "0")}</span>
+      <span class="ag-t">${esc(m.title)}</span><span class="ag-tag${assess ? " ag-tag-a" : ""}">${esc(t)}</span></button>`;
+  }).join("");
+  const objective = d.objective || d.objectives[0].replace(/\.?$/, ".");
+  const short = (h) => h.split(/:\s|\s\(|,\s|\s&\s(?=\w+\s\w)/)[0].replace(/^(Tutorial Video|Recorded Demo|Recorded Session|Simulation|Practice Session):\s*/i, "");
+  let keys = [...new Set(d.topics.map((x) => short(x.h)))].filter((x) => !/handouts?$|process questions/i.test(x));
+  if(keys.length < 4) keys = keys.concat(d.objectives.map((o) => short(o.replace(/^(Explain|Tell|Know|Build|Hold|Name|Use|Draft|Work|Read|Follow|Apply|Identify)\s+(the\s+)?/i, "")).replace(/^./, (c) => c.toUpperCase())));
+  const takeaways = (d.takeaways || [...new Set(keys)]).slice(0, 6);
+  return `<div class="ag">
+    <section class="ag-seq"><h3>Activity &amp; Task Sequence</h3><div class="ag-list">${rows}</div></section>
+    <section class="ag-focus"><h3>Today's Focus</h3>
+      <p class="ag-focus-line"><span class="ag-sq"></span>${esc(d.focus || "Focus on " + d.theme)}</p>
+      <h4>🎯 Objective</h4><p class="ag-obj">${esc(objective)}</p>
+      <h4>Process Questions / Key Takeaways</h4>
+      <ul class="ag-keys">${takeaways.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    </section></div>`;
+}
+
 // The day's steps, one at a time, in the CM course's player: the stage, Previous · Slide Map · Step n of N · Next, and the
 // side panel (the day, Objectives, Full screen).
 function viewPlayer(){
@@ -829,12 +915,8 @@ function viewPlayer(){
   let head = "", banner = "", chip = "", chipExtra = "", body = "";
   if(s.type === "agenda"){
     head = "Lien Negotiator Training"; banner = `Day ${d.day} · Training Agenda`; chip = "📅 Training Agenda";
-    body = `<div class="agenda-theme"><span class="theme-tag">${esc(d.theme)}</span><p>${esc(d.objectives.join("; "))}.</p></div>
-      <div class="agenda-grid">${d.topics.map((t, k) => `<div class="agenda-item"><span class="agenda-n">${String(k + 1).padStart(2, "0")}</span><div><b>${esc(t.h)}</b>${t.slides ? `<small>📚 slides ${esc(t.slides)}</small>` : ""}</div></div>`).join("")}</div>
-`;
-    chipExtra = `<div class="agenda-mods">${d.modules.length > 4
-      ? `<span class="agenda-mod">🧭 ${d.modules.length} modules</span>${d.modules.some((m) => m.kind === "video") ? `<span class="agenda-mod">▶ ${d.modules.filter((m) => m.kind === "video").length} videos</span>` : ""}`
-      : d.modules.map((m, j) => `<span class="agenda-mod">${KIND[m.kind].icon} Module ${j + 1}: ${esc(modLabel(m))}${m.slides ? ` · ${m.slides} slides` : ""}</span>`).join("")}</div>`;
+    body = agendaHtml(d);
+    chipExtra = "";
   } else if(s.type === "module"){
     const m = s.module;
     head = m.title; banner = `Day ${d.day} · Module ${s.n} · ${m.group ? m.group : modLabel(m)}`; chip = m.kind === "video" && m.label ? `▶ ${m.label}` : KIND[m.kind].chip;
@@ -882,6 +964,7 @@ function viewPlayer(){
 // What a module's step shows, by its kind.
 function frameNote(text, page){ return `<p class="frame-note">${esc(text)} ${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">Open in a new tab ↗</a>` : ""}</p>`; }
 function moduleBody(m){
+  if(m.kind === "practice") return CSPractice.html(m);   // 🎯 a practice lab or knowledge check (js/cs-practice.js)
   if(m.kind === "lab"){
     const c = LNDesk.caseOf(), list = LNDesk.tasks(m.stage), done = list.filter((t) => t.ok).length;
     return `<div class="lab-box"><div class="lab-case"><span class="mono">${esc(c.caseNo)}</span><h3>Your case: ${esc(c.client.first)} ${esc(c.client.last)}</h3><p>DOL ${esc(c.dol)} · ${esc(c.facts)}</p></div>
