@@ -248,8 +248,9 @@ const PROTECTED_TRAINEE_FIELDS = ["name", "firstName", "lastName", "batch", "ful
 function canRead(tok, key) {
   if (tok.role === "a") return true;
   // assign:<id> (the Lien Desk case a trainer assigned) and release:<id> (a fully executed release a trainer uploaded):
-  // a trainee reads their own, and only a trainer writes them.
-  return OWN(tok.id).includes(key) || key === `assign:${tok.id}` || key === `release:${tok.id}` || PUBLIC_READ.some((re) => re.test(key));
+  // a trainee reads their own, and only a trainer writes them. So does scfb:<id>, a trainer's 💬 feedback on each graded
+  // piece of their Scorecard (js/lsh-scorecard.js).
+  return OWN(tok.id).includes(key) || key === `scfb:${tok.id}` || key === `assign:${tok.id}` || key === `release:${tok.id}` || PUBLIC_READ.some((re) => re.test(key));
 }
 /* 🏅 Who writes a day's score (platform QA 2026-11-19, LN finding 10). The Lien Desk grades in the browser (js/ln-desk.js grade), so
    the grade itself still comes from the trainee's page: the Worker can't re-run the Desk's case work. What it does now is keep
