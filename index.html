@@ -534,11 +534,11 @@ body::before{opacity:.40;}
 <link rel="stylesheet" href="/css/ln-deck.css?v=2026.11.26">
 <script src="/js/portal-gate.js?v=2026.11.27-session"></script>
 <script src="/js/lsh-session.js?v=1"></script>   <!-- 🔓 signed in until 8 hours with no activity (before the page reads its tokens) -->
-<script src="/js/ln-course.js?v=2026.11.11"></script>
-<script src="/js/cs-practice.js?v=2026.12.03a"></script>
-<script src="/js/hs-practice.js?v=2026.12.03a"></script>
-<script src="/js/lv-practice.js?v=2026.12.03a"></script>
-<script src="/js/ln-checks.js?v=2026.12.03a"></script>
+<script src="/js/ln-course.js?v=2026.12.03kc"></script>
+<script src="/js/cs-practice.js?v=2026.12.03kc"></script>
+<script src="/js/hs-practice.js?v=2026.12.03kc"></script>
+<script src="/js/lv-practice.js?v=2026.12.03kc"></script>
+<script src="/js/ln-checks.js?v=2026.12.03kc"></script>
 <script src="/js/ln-desk-cases.js?v=2026.11.12"></script>
 <style>html.lsh-booting #app{visibility:hidden;}
 /* 🎯 the day's Objectives (the standard in every LSH linear course): the card fills the page, everything centered,
@@ -562,6 +562,30 @@ body::before{opacity:.40;}
 .vid-ov .vid-panel .frame{width:100% !important;max-width:100% !important;height:auto !important;aspect-ratio:16/9;margin:0 !important;}
 .vid-ov .vid-panel .frame iframe{width:100%;height:100%;border:0;display:block;}
 .vid-ov .vid-tabs button.on{background:#F2A65E !important;color:#1E2340 !important;border-color:#F2A65E !important;}
+
+/* ✍️ Knowledge Checks and 🎯 simulations: the standard big, bold, centered type (readable on a laptop) */
+.px-box{max-width:1100px;width:100%;margin:0 auto;align-items:stretch;}
+.px-head{font-size:15px !important;font-weight:800;justify-content:center !important;gap:24px !important;}
+.px-card{padding:18px 26px !important;}
+.px-card h3{font-size:clamp(22px, calc(1.4vw + 8px), 32px) !important;font-weight:900;text-align:center;}
+.px-intro,.px-done{text-align:center;}
+.px-intro p,.px-done p{font-size:clamp(16px, calc(.6vw + 10px), 20px);font-weight:700;}
+.px-meta{font-size:15px !important;font-weight:800 !important;}
+.px-brief{text-align:left;}
+.px-brief > b{display:block;text-align:center;font-size:clamp(18px, calc(.7vw + 10px), 22px);font-weight:900;color:var(--navy);}
+.px-brief ul{font-size:clamp(15px, calc(.5vw + 10px), 18px) !important;font-weight:700;line-height:1.45;}
+.px-tag{display:block;width:fit-content;margin:0 auto 8px;padding:3px 12px;border-radius:999px;background:#1E2340;color:#F2A65E;font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;}
+.px-line{text-align:center;align-items:center;}
+.px-say{font-size:clamp(16px, calc(.6vw + 10px), 20px) !important;font-weight:700;}
+.px-q{font-size:clamp(19px, calc(1vw + 9px), 26px) !important;font-weight:900 !important;text-align:center;line-height:1.35;color:#1E2340;margin:4px 0 14px !important;}
+.px-opts{max-width:900px;width:100%;margin:0 auto;gap:9px !important;}
+.px-opt{font-size:clamp(16px, calc(.6vw + 10px), 20px) !important;font-weight:700;text-align:center !important;padding:12px 18px !important;line-height:1.35;}
+.px-fb{font-size:clamp(15px, calc(.5vw + 10px), 19px) !important;font-weight:700;text-align:center;max-width:900px;margin-left:auto;margin-right:auto;}
+.px-fields,.px-num{max-width:900px;width:100%;margin:0 auto;font-size:17px;font-weight:700;}
+.px-fields .field input,.px-num input{font-size:18px;font-weight:700;padding:10px 12px;}
+.px-order{font-size:clamp(16px, calc(.5vw + 10px), 19px) !important;font-weight:700;max-width:900px;margin-left:auto !important;margin-right:auto !important;}
+.px-next{justify-content:center !important;}
+.px-intro .btn,.px-done .btn,.px-next .btn{font-size:17px;font-weight:800;padding:10px 22px;}
 </style>
 <script>document.documentElement.classList.add("lsh-booting");setTimeout(function(){document.documentElement.classList.remove("lsh-booting");},4000);</script>
 </head>
@@ -709,7 +733,7 @@ const KIND = {
   video: { icon: "▶", label: "Recorded Session", chip: "🎬 The Video" },
   files: { icon: "📄", label: "Handouts", chip: "📄 The Handouts" },
   questions: { icon: "✍️", label: "Process Questions", chip: "✍️ Your Answers" },
-  practice: { icon: "🎯", label: "Practice Session", chip: "🎯 Practice" },
+  practice: { icon: "🎯", label: "Simulation", chip: "🎯 Simulation" },
   guide: { icon: "🧭", label: "Guide", chip: "🧭 The Guide" },
   lab: { icon: "🗂", label: "Case Activity", chip: "🗂 The Lien Desk" },
   videos: { icon: "🎬", label: "Videos", chip: "🎬 The Videos" },
@@ -955,7 +979,7 @@ function viewPlayer(){
     chipExtra = "";
   } else if(s.type === "module"){
     const m = s.module;
-    head = m.title; banner = "";   /* (the step counter and the chip already say where you are) */ chip = m.kind === "video" && m.label ? `▶ ${m.label}` : KIND[m.kind].chip;
+    head = m.title; banner = "";   /* (the step counter and the chip already say where you are) */ chip = m.kind === "video" && m.label ? `▶ ${m.label}` : m.kind === "practice" && /knowledge check/i.test(m.title) ? "✍️ Knowledge Check" : KIND[m.kind].chip;
     body = moduleBody(m);
   } else {
     const all = stepMods(d).every((m) => moduleDone(Object.assign({ day: d.day }, m)));
