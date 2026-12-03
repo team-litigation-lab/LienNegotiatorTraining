@@ -1,0 +1,111 @@
+// 🏅 Scorecards picks up every new trainee and every new batch by itself: each approved trainee once, in their batch,
+// while the page is open, whatever else is in the store. The trainer's 🏅 Scorecards is the standard LSH Scorecard
+// (js/lsh-scorecard.js, set up by js/ln-scorecard-setup.js): it lists every trainee:<id> record and reads their grades.
+// Nothing is registered by hand: a trainee the LSH Training Portal signs in gets an approved trainee:<id> record
+// (worker.js /api/auth/portal), and from then on they must be on the Scorecard. Checked, as a trainer:
+//   1. trainees in an existing batch and in a brand-new batch (its Batch ID typed "b 11-28-26", and day-first B281126)
+//      are each listed once, under B112826, and the batch picker offers B112826 once;
+//   2. a trainee not yet approved, a rejected one and an archived one are not listed;
+//   3. with the page open, a trainee who signs in from the Portal for the first time is listed on the next background
+//      read (LSHScorecard.reload(), what the page does once a minute), and so is the process-question score they then earn,
+//      with no ↻ Refresh; their own 🏅 Scorecard shows the same score;
+//   4. a key the store lists with no record behind it (KV's list runs behind a delete) never stops the page from
+//      taking in a new trainee, on a background read or a first one.
+// Usage: node .github/scripts/scorecard-new-trainees.cjs http://localhost:8787/
+//   (server.mjs with MASTER_ADMIN_PASSWORD=ci-admin and PORTAL_SSO_SECRET=ci-portal)
+const { chromium } = require('playwright');
+const crypto = require('node:crypto');
+
+const BASE = process.argv[2] || 'http://localhost:8787/';
+const b64u = (b) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const ticket = (t) => { const p = b64u(JSON.stringify(Object.assign({ p: 'LIEN NEGOTIATION' }, t))); return `${p}.${b64u(crypto.createHmac('sha256', 'portal-sso:ci-portal').update(p).digest())}`; };
+const failures = []; const fail = (m) => failures.push(m);
+const OLD = 'B092526', NEW = 'b 11-28-26', SHOW = 'B112826';
+const T = (id, name, batch, extra) => Object.assign({ id, name, firstName: name.split(' ')[0], lastName: name.split(' ')[1], batch, registeredAt: new Date().toISOString(), approved: true, dayProgress: {} }, extra || {});
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = async () => { const c = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    await c.route(/canva\.com|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }));
+    const p = await c.newPage(); p.on('pageerror', (e) => fail(`page error: ${e.message}`)); return p; };
+
+  // the trainer signs in with the admin password
+  const a = await ctx();
+  await a.goto(BASE);
+  await a.waitForSelector('#gate-apass');
+  await a.fill('#gate-apass', 'ci-admin');
+  await a.click('#gate-box .go');
+  await a.waitForSelector('.day-card');
+  // the graded piece a trainee earns a score on here: the process questions (the answer grader's score, progress:<id> answerGrades)
+  const prac = await a.evaluate(() => { const d = LN_COURSE.days.find((x) => x.modules.some((m) => m.kind === 'questions')); return { day: d.day, id: d.modules.find((m) => m.kind === 'questions').id }; });
+  const seed = [
+    T('ana-old--b092526', 'Ana Old', OLD), T('bo-old--b092526', 'Bo Old', OLD),
+    T('cal-new--b112826', 'Cal New', 'B281126'), T('dia-new--b112826', 'Dia New', NEW),
+    T('eli-wait--b112826', 'Eli Wait', NEW, { approved: false }), T('fay-no--b112826', 'Fay No', NEW, { approved: false, rejected: true }),
+    T('gus-gone--b112826', 'Gus Gone', NEW, { archived: true })
+  ];
+  await a.evaluate(async ({ seed, prac }) => {
+    for (const r of seed) await kvSet('trainee:' + r.id, r);
+    await kvSet('progress:ana-old--b092526', { answerGrades: { [prac.id]: { score: 95, covered: 57, total: 60 } } });
+  }, { seed, prac });
+  const shown = () => a.evaluate(() => LSHScorecard.rows().map((r) => ({ id: r.id, name: r.name, batch: r.batch })));
+  const want = (s, name, batch, L) => { const m = s.filter((r) => r.name === name);
+    if (m.length !== 1) return fail(`${L}: ${name} should be listed once on 🏅 Scorecards: ${m.length} time(s)`);
+    if (batch && m[0].batch !== batch) fail(`${L}: ${name} should be under batch ${batch}: "${m[0].batch}"`); };
+
+  // 1–2. the first read, as the trainer opens 🏅 Scorecards from the top bar
+  await a.click('.nav button:has-text("Scorecards")');
+  await a.waitForSelector('.lsc-admin #lsc-scores', { timeout: 30000 }).catch(() => fail('🏅 Scorecards never drew its scores'));
+  let s = await shown();
+  want(s, 'Ana Old', OLD, 'first read'); want(s, 'Bo Old', OLD, 'first read'); want(s, 'Cal New', SHOW, 'first read'); want(s, 'Dia New', SHOW, 'first read');
+  ['Eli Wait', 'Fay No', 'Gus Gone'].forEach((n) => { if (s.some((r) => r.name === n)) fail(`${n} (not approved, rejected or archived) should not be on 🏅 Scorecards`); });
+  const picker = await a.$$eval('.lsc-pick select >> nth=0', (els) => [...els[0].options].map((o) => o.value)).catch(() => []);
+  if (picker.filter((v) => v === SHOW).length !== 1) fail(`the batch picker should offer ${SHOW} once (its spellings are one batch): ${JSON.stringify(picker)}`);
+  if (!/95%/.test(await a.textContent('#lsc-scores'))) fail("Ana Old's process-question score (95) should be on 🏅 Scores");
+  await a.selectOption('.lsc-pick select >> nth=0', SHOW);
+  if ((await a.locator('#lsc-scores tbody tr').count()) !== 2) fail(`batch ${SHOW} should show its 2 approved trainees`);
+  await a.selectOption('.lsc-pick select >> nth=0', '');
+
+  // 3. with the page open: a new trainee signs in from the Portal for the first time, then earns a process-question score
+  const t = await ctx();
+  await t.goto(BASE + '?ticket=' + encodeURIComponent(ticket({ first: 'Hal', last: 'Late', b: NEW, exp: Date.now() + 5 * 60 * 1000 })));
+  await t.waitForSelector('.day-card');
+  await t.waitForTimeout(600);   // the trainee record's save is debounced
+  await a.evaluate(() => LSHScorecard.reload());
+  s = await shown(); want(s, 'Hal Late', SHOW, 'a trainee who signed in with the page open');
+  if (!(await a.locator('#lsc-scores td.lsc-name', { hasText: 'Hal Late' }).count())) fail('Hal Late should be drawn on 🏅 Scores with no ↻ Refresh');
+  await t.evaluate(async (prac) => { state.progress.answerGrades = Object.assign({}, state.progress.answerGrades, { [prac.id]: { score: 88, covered: 53, total: 60 } }); await kvSet('progress:' + state.traineeId, state.progress); }, prac);
+  await a.evaluate(() => LSHScorecard.reload());
+  const cell = await a.evaluate((n) => { const hs = [...document.querySelectorAll('#lsc-scores thead th')].map((x) => x.textContent.trim()), i = hs.indexOf(`Day ${n} %`);
+    const tr = [...document.querySelectorAll('#lsc-scores tbody tr')].find((x) => /Hal Late/.test(x.cells[0].textContent)); return tr && i >= 0 ? tr.cells[i].textContent.trim() : null; }, prac.day);
+  if (cell !== '88%') fail(`Hal Late's process-question score should reach their Day ${prac.day} cell without a ↻ Refresh: "${cell}"`);
+  // and their own 🏅 Scorecard
+  await t.click('.nav button:has-text("Scorecard")');
+  await t.waitForSelector('.lsc-mine #lsc-scores', { timeout: 10000 }).catch(() => fail("the trainee's 🏅 Scorecard never drew"));
+  if (!/88%/.test((await t.textContent('.lsc-mine').catch(() => '')) || '')) fail("the trainee's 🏅 Scorecard should show the 88 they earned");
+  if (!/Hal Late/.test((await t.textContent('.lsc-mine .lsc-hero').catch(() => '')) || '')) fail("the trainee's 🏅 Scorecard should name them");
+
+  // 4. the store lists a key with no record behind it (KV's list lags a delete): a new trainee is still taken in
+  await a.evaluate(async () => {
+    const l = LNScoreSource.list;
+    LNScoreSource.list = async (p) => { const k = await l(p); return p === 'trainee:' ? k.concat(['trainee:gone-merged--b112826']) : k; };
+    await kvSet('trainee:ivy-next--b112826', { id: 'ivy-next--b112826', name: 'Ivy Next', firstName: 'Ivy', lastName: 'Next', batch: 'B112826', registeredAt: new Date().toISOString(), approved: true });
+  });
+  await a.evaluate(() => LSHScorecard.reload());   // one background read, awaited: no second chance
+  s = await shown(); want(s, 'Ivy Next', SHOW, 'a background read with a listed key that has no record');
+  if (s.some((r) => /gone-merged/.test(r.id))) fail('a listed key with no record should not become a row');
+  await a.evaluate(() => LSHScorecard.refresh());
+  await a.waitForFunction(() => LSHScorecard.rows().some((r) => r.name === 'Ivy Next'), null, { timeout: 30000 }).catch(() => {});
+  s = await shown(); want(s, 'Ivy Next', SHOW, 'a first read with a listed key that has no record'); want(s, 'Ana Old', OLD, 'a first read with a listed key that has no record');
+
+  // the trainer's other tools still work: Admin's trainee list, with its link back to 🏅 Scorecards
+  await a.click('.nav button:has-text("Admin")');
+  await a.waitForSelector('.admin-table td:has-text("Ana Old")');
+  if (!(await a.locator('.admin-table tr', { hasText: 'Ana Old' }).locator('button:has-text("Remove access")').count())) fail('Admin → Trainees should still offer Remove access');
+  await a.click('button:has-text("🏅 Scorecards →")');
+  await a.waitForSelector('.lsc-admin #lsc-scores', { timeout: 10000 }).catch(() => fail("Admin's 🏅 Scorecards → should open 🏅 Scorecards"));
+
+  await browser.close();
+  if (failures.length) { console.log(failures.length + ' problem(s):'); failures.forEach((f, i) => console.log(`${i + 1}. ${f}`)); process.exit(1); }
+  console.log(`OK: 🏅 Scorecards took in every new trainee by itself: an existing batch and a new one (typed "${NEW}" and B281126, shown ${SHOW}, in the picker once), nobody unapproved, rejected or archived, a trainee who signed in with the page open and the score they then earned, and the rest of the store past a listed key with no record.`);
+})().catch((e) => { console.error(e); process.exit(1); });

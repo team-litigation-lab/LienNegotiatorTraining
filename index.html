@@ -483,6 +483,9 @@ body::before{opacity:.40;}
 <script src="/js/portal-gate.js?v=2026.10.23-dashboard"></script>
 <script src="/js/ln-course.js?v=2026.11.11"></script>
 <script src="/js/ln-desk-cases.js?v=2026.11.12"></script>
+<script src="/js/ln-scorecard.js?v=2026.12.03-std"></script>   <!-- 🏅 the course's grading (Lien Desk case work, Net Sheets, process questions) -->
+<script src="/js/lsh-scorecard.js?v=2026.12.03-std"></script>   <!-- 🏅 the standard LSH Scorecard (the same file in every linear course) -->
+<script src="/js/ln-scorecard-setup.js?v=2026.12.03-std"></script>
 <style>html.lsh-booting #app{visibility:hidden;}</style>
 <script>document.documentElement.classList.add("lsh-booting");setTimeout(function(){document.documentElement.classList.remove("lsh-booting");},4000);</script>
 </head>
@@ -496,7 +499,7 @@ body::before{opacity:.40;}
    repo) expects of an engine: state, render(), goto(), authStatus(), logout(), setAdminToken(),
    setTraineeToken(), submitLogin() and resumeWhereLeftOff().
    ============================================================ */
-const APP_BUILD = "2026.11.12-4";
+const APP_BUILD = "2026.12.03-1";
 const PORTAL_HOME = "https://cm-training-activity.pages.dev/";
 const LOGO_FULL_SRC = "/js/lsh-logo-dark.png";
 const COURSE = window.LN_COURSE;
@@ -675,6 +678,7 @@ function topbar(){
     nav.push(`<button class="${state.view === "dashboard" ? "active" : ""}" onclick="goto('dashboard')">Dashboard</button>`);
     COURSE.days.forEach((d) => nav.push(`<button class="${(state.view === "day" || state.view === "player") && state.dayNum === d.day ? "active" : ""}" onclick="goto('day',${d.day})">Day ${d.day}</button>`));
     nav.push(`<button class="${state.view === "desk" ? "active" : ""}" onclick="goto('desk')">🗂 Lien Desk</button>`);
+    nav.push(state.isAdmin ? `<button class="${state.view === "scorecards" ? "active" : ""}" onclick="LNScore.openAdmin()">🏅 Scorecards</button>` : `<button class="${state.view === "scorecard" ? "active" : ""}" onclick="goto('scorecard')">🏅 Scorecard</button>`);
     if(state.isAdmin) nav.push(`<button class="${state.view === "admin" ? "active" : ""}" onclick="goto('admin')">🛡 Admin</button>`);
     nav.push(`<a class="nav-out" href="${PORTAL_HOME}">← Training Directory</a>`);
     nav.push(`<button onclick="logout()">Sign out</button>`);
@@ -1089,7 +1093,7 @@ function viewAdmin(){
     + d.modules.map((m, j) => !LINKED(m) ? "" : `<label class="field"><span>Module ${j + 1} · ${esc(modLabel(m))}: ${esc(m.title)} (blank = ${esc(m.link)})</span><input id="cl-${m.id}" value="${esc(((state.courseLinks || {})[m.id] || {}).link || "")}" placeholder="${m.kind === "video" ? "https://drive.google.com/file/d/…/view" : "https://www.canva.com/design/…/view"}"></label>`).join("")).join("");
   return `<section class="page-hero"><p class="eyebrow">Admin</p><h1>Trainees & course links</h1><p class="lead">Who has opened the course, how far each trainee is, and where each module's deck or video comes from.</p></section>
     <section class="card sec">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Trainees</h2><button class="btn btn-ghost btn-sm" onclick="loadAdmin()">↻ Refresh</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Trainees</h2><span><button class="btn btn-ghost btn-sm" onclick="LNScore.openAdmin()">🏅 Scorecards →</button> <button class="btn btn-ghost btn-sm" onclick="loadAdmin()">↻ Refresh</button></span></div>
       <p>Trainees are approved on the LSH Training Portal; removing access here stops them opening this course only.</p>
       <div class="table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Batch</th>${COURSE.days.map((d) => `<th>Day ${d.day}</th>`).join("")}<th>Last active</th><th>Answers</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
     </section>
@@ -1132,6 +1136,8 @@ function render(){
   else if(state.view === "day" && dayByNum(state.dayNum)) main = viewDay();
   else if(state.view === "player" && dayByNum(state.dayNum)) main = viewPlayer();
   else if(state.view === "desk") main = LNDesk.view();
+  else if(state.view === "scorecards" && state.isAdmin) main = LNScore.adminView();
+  else if(state.view === "scorecard" && !state.isAdmin) main = LNScore.view();
   else { state.view = "dashboard"; main = viewDashboard(); }
   app.innerHTML = (state.view === "pendingApproval" ? "" : topbar()) + `<main class="${state.view === "desk" ? "main-wide" : state.view === "player" || state.view === "day" ? "main-player" : ""}">${main}</main>` + footer();
   if(document.querySelector(".ld-sheet")) LNDesk.after();   // the Lien Desk, or a Net Sheet embedded in a day's step
