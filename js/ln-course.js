@@ -162,15 +162,6 @@ window.LN_COURSE = {
         ]
       },
       modules: [
-        { id: "d3-handouts", kind: "files", title: "Digital Handouts", label: "Digital Handouts", group: "AM · Answering Process Questions",
-          note: "Individual activity: read these before you answer the process questions.",
-          items: [
-            { title: "Required Documents", link: "https://drive.google.com/file/d/1StatfcTr35aMbYdM6_rSTLlSa-spKuz5/view" },
-            { title: "Settlement Resistance", link: "https://drive.google.com/file/d/1jBDzp-duJfdKEaCwN8FLQbXGI63cHpk5/view" },
-            { title: "Settlement Release", link: "https://drive.google.com/file/d/1jGDi755qwt8voha7AQbcPHjDFiuAC8Du/view" },
-            { title: "Net Sheet", link: "https://drive.google.com/file/d/1DoNix0hVil6jPpcPQoiuOd8D4ZhGZ4fC/view" },
-            { title: "Closing Statement", link: "https://drive.google.com/file/d/1Mj926nXo1mZoRFFuhfeGdD8xROHX0j4H/view" }
-          ] },
         { id: "d3-questions", kind: "questions", title: "Process Questions", label: "Process Questions", group: "AM · Answering Process Questions",
           naming: "Lien_Negotiator_Process_Questions_Answers (your name)",
           // core: the five the facilitator uses when time is limited. keys: the automated grader's key concepts, each
