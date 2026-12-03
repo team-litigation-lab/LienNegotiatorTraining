@@ -31,7 +31,7 @@ jobs:
         run: node .github/scripts/sso.cjs
       - name: The Worker builds (nothing is deployed)
         run: npx --yes wrangler@3 deploy --dry-run --outdir=/tmp/wrangler-out
-      - name: Smoke test in a browser, every step fits on one screen, the Lien Desk plays a case end to end, and colour contrast clears WCAG AA
+      - name: Smoke test in a browser, every step fits on one screen, the Lien Desk plays a case end to end, 🏅 Scorecards takes in new trainees by itself, and colour contrast clears WCAG AA
         run: |
           npm install --no-save playwright@1
           npx playwright install --with-deps chromium
@@ -40,6 +40,7 @@ jobs:
           node .github/scripts/smoke.cjs http://localhost:8787/
           node .github/scripts/fit.cjs http://localhost:8787/
           node .github/scripts/desk.cjs http://localhost:8787/
+          node .github/scripts/scorecard-new-trainees.cjs http://localhost:8787/
           node .github/scripts/contrast.cjs http://localhost:8787/
           node .github/scripts/load-fail.cjs http://localhost:8787/
           node .github/scripts/sheet-reveal.cjs http://localhost:8787/
