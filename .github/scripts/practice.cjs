@@ -31,14 +31,18 @@ const ticket = (t) => { const p = b64u(JSON.stringify(t)); return `${p}.${b64u(c
       if (await p.evaluate((id) => !!(window.CSJobs && HAS_DESK() && CSJobs.has(moduleById(id))), m.id)) {
         await p.waitForSelector('.jb');
         assert.equal(await p.locator('.jb .px-opt, .jb input[type=radio]').count(), 0, `${m.id}: no questions, the job is done in the desk`);
-        assert.ok(await p.locator('.jb-steps li').count() >= 2, `${m.id}: the work order lists its steps`);
+        // a general instruction, not a checklist: no steps or live score before the trainee submits
+        assert.equal(await p.locator('.jb-steps li.next, .jb-steps button, .jb-steps ol').count(), 0, `${m.id}: no step list before submitting`);
+        assert.match(await p.textContent('.jb-steps'), /Nobody lists the steps/, `${m.id}: the general instruction`);
         assert.match(await p.textContent('.jb-ask'), /\w/, `${m.id}: the attorney's ask`);
-        const go = await p.getAttribute('.jb-steps li.next button', 'onclick');
-        await p.click('.jb-steps li.next button'); await p.waitForSelector('.jb-bar');   // "Do it" opens the right tool in the desk
-        assert.match(go, /CSJobs\.open\('[^']+','(file|mail|drafts|sheet)'\)/);
+        assert.match(await p.textContent('.jb-score'), /Not submitted yet/);
+        await p.click(`.jb-tools button[onclick*="'mail'"]`); await p.waitForSelector('.jb-bar');   // the tools open the desk
+        assert.doesNotMatch(await p.textContent('.jb-bar'), /\/100|steps/, `${m.id}: no live score in the desk`);
         await p.click('.jb-bar .back-link'); await p.waitForSelector('.jb');
         await p.click('.jb-score .btn-primary');   // 📤 Submit to the attorney: a run on the record
         await p.waitForFunction((id) => (state.progress.practice[id] || {}).submitted, m.id);
+        await p.waitForSelector('.jb-steps ol li');   // then the review, step by step
+        assert.ok(await p.locator('.jb-steps ol li').count() >= 2, `${m.id}: the review after submitting`);
         jobs.push(m.id);
         continue;
       }

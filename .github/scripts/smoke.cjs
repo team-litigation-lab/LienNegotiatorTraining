@@ -16,6 +16,13 @@ const PORTAL_TOPIC = 'LIEN NEGOTIATION';
 const ticket = (t) => { const p = b64u(JSON.stringify(Object.assign({ p: PORTAL_TOPIC }, t))); return `${p}.${b64u(crypto.createHmac('sha256', 'portal-sso:ci-portal').update(p).digest())}`; };
 const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/, VIDEO = /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/preview$/;
 
+// ▶ Next: a 🎯 Skill Activity's Next opens the 🧪 Practice Lab (the step moves on), and the walk-through comes back to the lesson
+const nextStep = async (pg) => {
+  const act = await pg.locator('.stage-activity').count();
+  await pg.click('.next-btn');
+  if (act) { if (!(await pg.evaluate(() => state.view === 'practice'))) throw new Error('a Skill Activity\'s Next opens the Practice Lab'); await pg.evaluate(() => goto('player')); }
+  if (await pg.locator('.stage-kb').count() && !/api\/launch\?tool=kb/.test(await pg.getAttribute('.kb-btn', 'href'))) throw new Error('the Knowledge Base step links the Knowledge Base');
+};
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
@@ -65,7 +72,7 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
       const total = Number((await p.textContent('.step-count')).match(/of (\d+)/)[1]);
       await noSideScroll(p, `${tag} day ${day} agenda`);
       for (let i = 2; i <= total; i++) {
-        await p.click('.next-btn');
+        await nextStep(p);
         await p.waitForSelector('.stage-module');
         assert.match(await p.textContent('.step-count'), new RegExp(`Step ${i} of ${total}`));
         const what = `${tag} day ${day} step ${i}`;
@@ -105,7 +112,7 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
       assert.equal(await p.locator('.stage-done, .done-box').count(), 0, 'no Wrap-up step');
       assert.match(await p.textContent('.next-btn'), /END of Module|Knowledge Check first/);
       if (await p.evaluate(() => !!kcOf(dayByNum(state.dayNum)) && !kcDone(dayByNum(state.dayNum)))) {
-        await p.click('.next-btn');
+        await nextStep(p);
         await p.waitForSelector('.px-kcsheet');   // held: it opens the Knowledge Check instead of ending the module
         await p.evaluate(() => { const k = kcOf(dayByNum(state.dayNum)); state.progress.practice = state.progress.practice || {}; state.progress.practice[k.id] = { best: 90, last: 90, runs: 1, at: new Date().toISOString() }; });
         await p.evaluate((t) => stepTo(t - 1), total); await p.waitForSelector('.stage-module');
@@ -115,7 +122,7 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
       // (.github/scripts/desk.cjs plays the case itself). Day 1 completes on its steps alone.
       const hasLab = day !== 1;
       assert.equal(await p.locator('.trainer-notes').count(), 0, 'a trainee never sees trainer notes');
-      await p.click('.next-btn');   // END of Module → the dashboard
+      await nextStep(p);   // END of Module → the dashboard
       await p.waitForSelector('.day-card');
       assert.equal(await p.locator(`#day-${day}.mc-done`).count(), hasLab ? 0 : 1, `day ${day} ${hasLab ? 'waits for its case activity' : 'shows as completed'}`);
     }
@@ -123,7 +130,7 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
     await p.click('#day-2 .module-start-btn'); await p.waitForSelector('.obj-list li');
     await p.click('.stage-bar .btn-primary'); await p.waitForSelector('.stage');
     await p.click('text=Slide Map'); await p.click('#overlay .map-list li:nth-child(3) button');
-    await p.waitForSelector('.stage-module'); assert.match(await p.textContent(".step-count"), /Step 3 of 7/);   // Day 2: agenda, 5 modules (its video is on the Day card), its Skill Activity slide before the Knowledge Check
+    await p.waitForSelector('.stage-module'); assert.match(await p.textContent(".step-count"), /Step 3 of 8/);   // Day 2: agenda, 5 modules (its video is on the Day card), the Knowledge Check, its Skill Activity, then the Knowledge Base
     await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
     // 🎬 a day's videos open from its Day card, not as a step
     await p.click('#day-3 .dc-vid'); await p.waitForSelector('#overlay .vid-panel');

@@ -22,46 +22,46 @@
   // Each step: what to do, where (the desk tab), its weight, and got(x) → 0..1 from the trainee's own work.
   const JOBS = {
     "lv1-sim": { title: "Open the Settled File and Run the First Numbers", when: "Day 1",
-      ask: (c) => `${name(c)}'s case has settled. Before anything goes out, open the file in the CMS, read the release and every bill, ledger, PIP log and lien letter, and give me the first Net Sheet: what's owed today and what ${c.client.first} would net before reductions.`,
+      ask: (c) => `${name(c)}'s case has settled. Get to know the file, then give me the first Net Sheet so I can see where we stand.`,
       steps: [
         { go: "file", w: 20, t: "Open every Settlement Release Form in the Case File", got: (x) => share(x.c.settlements, (s) => x.w.viewed["release-" + s.type]) },
         { go: "file", w: 20, t: "Read every bill, ledger, PIP log and lien letter on file", got: (x) => share(fileDocs(x), (d) => x.w.viewed[d.id]) },
         { go: "sheet", w: 60, t: "Draft the initial Net Sheet: every balance squared with the PIP log, then Check it", got: (x) => ck(x, "initial") }
       ] },
     "lv": { title: "Balance Verification (LV) Requests", when: "Day 1",
-      ask: (c) => `Verify every balance on ${name(c)}'s file. Email each provider and lienholder for a current balance or payoff (client's full name and date of loss in every email), and get an updated bill wherever ours is out of date.`,
+      ask: (c) => `Before we can close ${name(c)}'s file I need to know exactly what is owed. Verify every balance on the file.`,
       steps: [
         { go: "mail", w: 40, t: "Every provider and lienholder confirms a current balance or payoff (your request routed and answered)", got: (x) => share(x.c.payees, (p) => verified(x, p)) },
         { go: "mail", w: 40, t: "Get the updated bill or payoff wherever the file is out of date", got: (x) => share(x.outdated, (p) => x.w.got.corrected[p.id]) },
         { go: "mail", w: 20, t: "Every email routes the first time (subject line, client's full name and DOL, attachments)", got: (x) => { const n = out(x).length, r = (x.w.mail || []).filter((m) => m.dir === "in" && x.refusal.test(m.body || "")).length; return n ? Math.max(0, 1 - r / 5) : 0; } }
       ] },
     "plans": { title: "Health Plan and Lien Payoffs", when: "Day 2",
-      ask: (c) => `Work the liens on ${name(c)}'s file: email each lienholder and health plan for its payoff, and put every lien and balance on the Net Sheet so I can see where we stand.`,
+      ask: (c) => `Work the liens on ${name(c)}'s file and show me where we stand.`,
       steps: [
         { go: "mail", w: 40, t: "Each lienholder or health plan confirms its payoff (your request routed and answered)", got: (x) => share(lienP(x).length ? lienP(x) : provP(x), (p) => verified(x, p)) },
         { go: "sheet", w: 60, t: "Every lien and balance on the Net Sheet, and it ties out", got: (x) => ck(x, "initial") }
       ] },
     "hs5-sim": { title: "Draft and Send the Reduction Requests", when: "Day 2",
-      ask: (c) => `Draft a Reduction Request for every bill we can reduce on ${name(c)}'s case (file name, client, DOL, PIP, balance and the amount you're asking for), then send each one to the provider's billing office.`,
+      ask: (c) => `Let's bring ${name(c)}'s bills down. Ask for a reduction wherever we can.`,
       steps: [
         { go: "drafts", w: 60, t: "Draft each Reduction Request correctly in the Drafting Tool", got: (x) => x.reducible.length ? x.reducible.reduce((a, p) => a + (x.w.drafts.rr[p.id] && x.w.drafts.rr[p.id].file ? Math.max(0, 1 - x.rrIssues(p).length / 4) : 0), 0) / x.reducible.length : null },
         { go: "mail", w: 40, t: "Send each Reduction Request, attached, and billing accepts it (subject line, current balance)", got: (x) => share(x.reducible, (p) => !!x.w.got.answered[p.id]) }
       ] },
     "settlement": { title: "The Settlement Release Round-Trip", when: "Day 3",
-      ask: (c) => `${name(c)}'s settlement needs its paperwork. Send me every Settlement Release Form, all attached, and get the fully executed release back before anything is disbursed.`,
+      ask: (c) => `${name(c)}'s settlement needs its paperwork. Take care of the release.`,
       steps: [
         { go: "file", w: 20, t: "Open the Settlement Release Form(s) in the Case File", got: (x) => share(x.c.settlements, (s) => x.w.viewed["release-" + s.type]) },
         { go: "mail", w: 40, t: "Email the Settlement Release(s) to your trainer, all attached", got: (x) => x.w.got.releaseSent ? 1 : 0 },
         { go: "mail", w: 40, t: "Receive the fully executed release", got: (x) => x.w.got.exec ? 1 : 0 }
       ] },
     "negotiation": { title: "Negotiate the Reductions", when: "Day 4",
-      ask: (c) => `Follow up on every Reduction Request for ${name(c)}: get each provider's answer (counter-offers included), then put the agreed amounts on the final Net Sheet.`,
+      ask: (c) => `Follow up on ${name(c)}'s reduction requests and bring the numbers up to date.`,
       steps: [
         { go: "mail", w: 50, t: "Get an answer on every Reduction Request (reply to counter-offers)", got: (x) => share(x.reducible, (p) => x.w.got.approved[p.id] != null) },
         { go: "sheet", w: 50, t: "The agreed amounts on the final Net Sheet, and it ties out", got: (x) => ck(x, "final") }
       ] },
     "disbursement": { title: "Closing and Disbursement", when: "Day 5",
-      ask: (c) => `Close ${name(c)}'s file: finalize the Net Sheet, draft the Closing Statement to match it, send it with the release form(s) to ${c.client.first}, and get it back signed. Nothing is disbursed until it is.`,
+      ask: (c) => `Close ${name(c)}'s file so we can disburse.`,
       steps: [
         { go: "sheet", w: 30, t: "Finalize the Net Sheet", got: (x) => ck(x, "final") },
         { go: "drafts", w: 30, t: "Draft the Closing Statement: it matches the Net Sheet", got: (x) => x.w.drafts.cs && x.w.drafts.cs.file ? Math.max(0, 1 - x.csIssues().length / 5) : 0 },
@@ -99,15 +99,15 @@
     if(S.isAdmin){ window.toast("Trainees submit their own work."); return; }
     S.progress.practice = S.progress.practice || {};
     const p = S.progress.practice[id] || {};
-    S.progress.practice[id] = { best: Math.max(p.best || 0, r.score), last: r.score, runs: (p.runs || 0) + 1, at: new Date().toISOString(), sim: m.sim, job: true, submitted: true, title: r.j.title, steps: stepsRec(r) };
+    S.progress.practice[id] = { best: Math.max(p.best || 0, r.score), last: r.score, runs: (p.runs || 0) + 1, at: new Date().toISOString(), sim: m.sim, job: true, submitted: true, title: r.j.title, steps: stepsRec(r), review: { score: r.score, steps: stepsRec(r), at: new Date().toISOString() } };
     if(typeof window.saveProgress === "function") window.saveProgress();
-    window.toast(r.score >= 80 ? `✅ Submitted to ${(window.LN_FIRM || {}).attorney || "your attorney"}: ${r.score}/100.` : `Submitted: ${r.score}/100. Passing is 80: finish the open steps and submit again.`);
+    window.toast(r.score >= 80 ? `✅ Submitted to ${(window.LN_FIRM || {}).attorney || "your attorney"}: ${r.score}/100.` : `Submitted: ${r.score}/100. Passing is 80: read the review, finish the job and submit again.`);
     if(window.render) window.render();
   }
   function html(m){
     const r = result(m); if(!r) return "";
     const c = r.x.c, F = window.LN_FIRM || {}, S = st(), p = ((S.progress || {}).practice || {})[m.id];
-    const next = r.steps.filter((s) => !s.na).findIndex((s) => s.g < 1);
+    const rv = p && p.submitted ? (p.review || { score: p.last, steps: p.steps || [] }) : null;
     return `<div class="jb">
       <section class="jb-order"><div class="jb-mail">
         <div class="jb-mhead"><span class="jb-tag">📨 Work order</span><b>${E(r.j.title)}</b></div>
@@ -115,13 +115,17 @@
         <p class="jb-ask">${E(r.j.ask(c))}</p>
         <p class="jb-tools"><button class="btn btn-ghost btn-sm" onclick="goto('caseprofile')">📁 Case Profile</button>${["file", "mail", "drafts", "sheet"].map((k) => `<button class="btn btn-ghost btn-sm" onclick="CSJobs.open('${m.id}','${k}')">${APP[k][0]} ${APP[k][1]} ↗</button>`).join("")}</p>
       </div></section>
-      <section class="jb-steps"><h3>Your steps <small>graded automatically from your work</small></h3><ol>
-        ${r.steps.filter((s) => !s.na).map((s, i) => `<li class="${s.g >= 1 ? "ok" : s.g > 0 ? "part" : ""}${i === next ? " next" : ""}"><span class="jb-ic">${s.g >= 1 ? "✓" : s.g > 0 ? "◐" : String(i + 1)}</span><span class="jb-t">${E(s.t)}<small>${APP[s.go][0]} ${APP[s.go][1]}</small></span><b>${s.pts}/${s.w}</b>${s.g < 1 ? `<button class="btn btn-sm ${i === next ? "btn-primary" : "btn-ghost"}" onclick="CSJobs.open('${m.id}','${s.go}')">Do it ↗</button>` : ""}</li>`).join("")}
-      </ol></section>
-      <aside class="jb-score"><div class="jb-ring ${r.score >= 80 ? "pass" : ""}" style="--p:${r.score}"><span>${r.score}<small>/100</small></span></div>
-        <p>${r.score >= 80 ? "✓ Passing: submit it to your attorney." : "Passing is 80. It updates as you work."}</p>
+      <section class="jb-steps">${rv ? `<h3>${E((F.attorney || "Your attorney").split(",")[0])}'s review <small>of your last submission</small></h3><ol>
+        ${rv.steps.map((t) => { const g = t.w ? t.got / t.w : 0; return `<li class="${g >= 1 ? "ok" : g > 0 ? "part" : ""}"><span class="jb-ic">${g >= 1 ? "✓" : g > 0 ? "◐" : "✗"}</span><span class="jb-t">${E(t.t)}</span><b>${t.got}/${t.w}</b></li>`; }).join("")}
+      </ol>` : `<h3>How this works</h3><ul class="jb-how">
+        <li>This is the job, as it lands on your desk. Nobody lists the steps for you: use what the lessons taught you to decide what it needs.</li>
+        <li>Work the case with the tools on the left, the way you will on the job.</li>
+        <li>Submit when you would hand it to the attorney. It is graded automatically from your work, and the review appears here once you submit.</li>
+      </ul>`}</section>
+      <aside class="jb-score">${rv ? `<div class="jb-ring ${rv.score >= 80 ? "pass" : ""}" style="--p:${rv.score}"><span>${rv.score}<small>/100</small></span></div>
+        <p>${rv.score >= 80 ? "✓ Passing." : "Passing is 80: finish the job and submit again."}</p>` : `<div class="jb-ring" style="--p:0"><span>–<small>/100</small></span></div><p>Not submitted yet. Passing is 80.</p>`}
         <button class="btn btn-primary" onclick="CSJobs.submit('${m.id}')">📤 Submit to ${E((F.attorney || "your attorney").split(",")[0])}</button>
-        ${p ? `<p class="jb-best">Best ${p.best}/100${p.submitted ? ` · submitted ${p.runs}×` : ""}</p>` : ""}
+        ${p && p.submitted ? `<p class="jb-best">Best ${p.best}/100 · submitted ${p.runs}×</p>` : ""}
         <p class="jb-note">This is your own case: the work you do here counts in the Lien Desk too.</p></aside>
     </div>`;
   }
@@ -129,7 +133,7 @@
   function brief(m){ const r = result(m); return r ? { title: r.j.title, ask: r.j.ask(r.x.c), client: name(r.x.c), steps: r.steps.filter((s) => !s.na), score: r.score, apps: [...new Set(r.j.steps.map((s) => APP[s.go][0] + " " + APP[s.go][1]))] } : null; }
   // the bar on top of the Lien Desk while a job is open
   function bar(){ const S = st(), id = S.jobFrom; if(!id) return ""; const m = (course().days || []).flatMap((d) => d.modules).find((x) => x.id === id), r = result(m); if(!r) return "";
-    return `<div class="jb-bar"><button class="back-link" onclick="CSJobs.back()">← Back to the work order</button><b>📨 ${E(r.j.title)}</b><span>${r.steps.filter((s) => s.g >= 1).length}/${r.steps.length} steps · ${r.score}/100</span></div>`; }
+    return `<div class="jb-bar"><button class="back-link" onclick="CSJobs.back()">← Back to the work order</button><b>📨 ${E(r.j.title)}</b><span>Submit it from the work order when you're done</span></div>`; }
 
   const CSS = `
 .jb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.2fr) 230px;gap:14px;align-items:start;font-family:'League Spartan','Plus Jakarta Sans',system-ui,sans-serif;}
@@ -152,6 +156,8 @@
 .jb-steps li.ok .jb-ic{background:#15803D;} .jb-steps li.part .jb-ic{background:#B45309;}
 .jb-t{font-size:15.5px;font-weight:600;color:#1A2238;line-height:1.3;} .jb-t small{display:block;font-weight:500;color:#475569;font-size:12.5px;margin-top:2px;}
 .jb-steps li b{color:#1A2238;font-size:14px;}
+.jb-steps ul.jb-how{margin:4px 0 0;padding-left:22px;display:grid;gap:10px;font-size:15.5px;line-height:1.45;color:#1e293b;list-style:disc;}
+.jb-steps .jb-how li{display:list-item;border:0;border-radius:0;padding:0;background:none;}
 .jb-score{padding:16px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;}
 .jb-ring{--p:0;width:128px;height:128px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#B45309 calc(var(--p)*1%), #E2E8F0 0);}
 .jb-ring.pass{background:conic-gradient(#15803D calc(var(--p)*1%), #E2E8F0 0);}
@@ -160,6 +166,18 @@
 .jb-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#1A2238;color:#fff;border-radius:12px;padding:8px 14px;margin:0 0 10px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;}
 .jb-bar .back-link{color:#fff;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:9999px;padding:4px 12px;cursor:pointer;font:inherit;font-weight:700;}
 .jb-bar b{color:#E8B84B;} .jb-bar span{margin-left:auto;font-weight:700;}
+/* 💻 readable on a laptop: bigger, bolder type */
+.jb{grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 260px;gap:16px;}
+.jb-mail{padding:18px 20px;} .jb-mhead{font-size:22px;font-weight:800;} .jb-tag{font-size:14px;padding:4px 12px;}
+.jb dl{grid-template-columns:64px 1fr;font-size:17px;font-weight:700;gap:5px 12px;} .jb dt{font-weight:800;}
+.jb-ask{font-size:20px;font-weight:700;line-height:1.5;padding:14px 16px;}
+.jb-tools .btn{font-size:15.5px !important;font-weight:700 !important;padding:8px 14px !important;}
+.jb-steps{padding:18px 20px;} .jb-steps h3{font-size:23px;font-weight:800;} .jb-steps h3 small{font-size:15px;font-weight:600;}
+.jb-t{font-size:18px;font-weight:700;} .jb-steps li b{font-size:17px;} .jb-ic{width:32px;height:32px;font-size:16px;}
+.jb-steps ul.jb-how{font-size:19px;font-weight:700;line-height:1.5;gap:14px;}
+.jb-score{padding:20px;gap:10px;} .jb-ring{width:150px;height:150px;} .jb-ring span{width:118px;height:118px;font-size:40px;} .jb-ring small{font-size:15px;}
+.jb-score p{font-size:16.5px;font-weight:700;} .jb-note{font-size:14.5px !important;} .jb-score .btn{font-size:17px !important;font-weight:800 !important;}
+.jb-bar{font-size:16.5px;padding:10px 16px;}
 .sa-steps{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
 .sa-steps li{display:flex;gap:8px;align-items:flex-start;font-size:15px;} .sa-steps li i{font-style:normal;font-weight:800;color:#15803D;min-width:18px;}
 `;
