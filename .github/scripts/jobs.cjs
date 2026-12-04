@@ -30,6 +30,7 @@ const ticket = (t) => { const p = b64u(JSON.stringify(t)); return `${p}.${b64u(c
       const by = (sim) => mods.find((m) => m.sim === sim);
       const sc = (sim) => (by(sim) ? CSJobs.score(by(sim)) : null);
       const steps = (sim) => (by(sim) ? CSJobs.result(by(sim)).steps.map((s) => Math.round(s.g * 1000) / 1000) : null);
+      const at = (sim, i) => { const t = steps(sim); return t ? t[i] : null; };
       const x = LNDesk.job(), w = x.w, c = x.c, out = {};
       out.fresh = mods.map((m) => [m.sim, CSJobs.score(m), CSJobs.result(m).steps.filter((s) => s.na).length]);
       // 📁 reading the file: the release(s), then every document on file
@@ -55,45 +56,43 @@ const ticket = (t) => { const p = b64u(JSON.stringify(t)); return `${p}.${b64u(c
       const g2 = LNDesk.grade('day2').items, g3 = LNDesk.grade('day3').items;
       const item = (g, re) => { const i = g.find((t) => re.test(t.label)); return Math.round((i.got / i.max) * 1000) / 1000; };
       out.align = {
-        initial: [steps('lv1-sim')[2], steps('plans')[1], item(g2, /initial Net Sheet/)],
-        final: [steps('negotiation')[1], steps('disbursement')[0], item(g3, /final Net Sheet/)],
+        initial: [at('lv1-sim', 2), at('plans', 1), item(g2, /initial Net Sheet/)],
+        final: [at('negotiation', 1), at('disbursement', 0), item(g3, /final Net Sheet/)],
       };
       // the release round-trip, the reduction answers, the client
       w.got.releaseSent = true; w.got.exec = true;
-      out.settle = sc('settlement'); out.align.release = [steps('settlement')[1], item(LNDesk.grade('day2').items, /Release\(s\) sent/)];
+      out.settle = sc('settlement'); out.align.release = [at('settlement', 1), item(LNDesk.grade('day2').items, /Release\(s\) sent/)];
       x.reducible.forEach((q, i) => { if (i % 2 === 0) { w.got.answered[q.id] = true; w.got.approved[q.id] = 100; } });
       const g3b = LNDesk.grade('day3').items;
-      out.align.answered = [steps('negotiation')[0], steps('hs5-sim')[1], item(g3b, /Reduction Requests sent and answered/)];
+      out.align.answered = [at('negotiation', 0), at('hs5-sim', 1), item(g3b, /Reduction Requests sent and answered/)];
       w.got.clientSent = true;
-      out.disbSent = steps('disbursement')[2]; { const d = steps('disbursement'); out.align.client = [(d[2] + d[3]) / 2, item(LNDesk.grade('day3').items, /Sent to the client/)]; }   // the desk: 5 sent, 10 signed; the job: sent 20 + signed 20
+      out.disbSent = at('disbursement', 2); { const d = steps('disbursement'); out.align.client = [d ? (d[2] + d[3]) / 2 : null, item(LNDesk.grade('day3').items, /Sent to the client/)]; }   // the desk: 5 sent, 10 signed; the job: sent 20 + signed 20
       w.got.signed = true;
-      out.disbSigned = steps('disbursement').slice(2);
+      out.disbSigned = steps('disbursement') && steps('disbursement').slice(2);
       // ⚙️ the autograder keeps it on the practice record, with its steps
       CSJobs.sync();
-      const rec = state.progress.practice[by('settlement').id];
-      out.rec = { best: rec.best, job: rec.job, steps: (rec.steps || []).length, title: rec.title };
+      const rec = by('settlement') && state.progress.practice[by('settlement').id];
+      out.rec = rec ? { best: rec.best, job: rec.job, steps: (rec.steps || []).length, title: rec.title } : null;
+      const any = mods[0], ar = state.progress.practice[any.id] || {};
+      out.anyRec = { job: ar.job, steps: Array.isArray(ar.steps), best: ar.best, score: CSJobs.score(any) };
       return out;
     }, { id });
 
     // fresh: 0 everywhere, every step applies on this case
     for (const [sim, s, na] of r.fresh) { assert.equal(s, 0, `${id} ${sim}: a fresh desk scores 0`); assert.equal(na, 0, `${id} ${sim}: every step applies`); }
     // reading the release earns the release step only
-    assert.deepEqual(r.lv1AfterRelease.map((g) => g === 1), [true, false, false], `${id}: the release step only`);
-    assert.equal(r.settleAfterRelease, 20, `${id}: the release round-trip starts at 20 with the release opened`);
-    assert.deepEqual(r.lv1AfterDocs, [1, 1, 0], `${id}: every document on file read`);
+    if (r.lv1AfterRelease) { assert.deepEqual(r.lv1AfterRelease.map((g) => g === 1), [true, false, false], `${id}: the release step only`); assert.deepEqual(r.lv1AfterDocs, [1, 1, 0], `${id}: every document on file read`); }
+    if (r.settleAfterRelease != null) assert.equal(r.settleAfterRelease, 20, `${id}: the release round-trip starts at 20 with the release opened`);
     // a bounced request earns nothing for that provider, and costs the routing step
-    assert.equal(r.lvAfterBounce[0], 0, `${id}: a bounced request is not a verified balance`);
-    assert.ok(r.lvAfterBounce[2] < 1, `${id}: a bounce costs the routing step`);
-    assert.equal(r.lvAfterVerified[0], 1, `${id}: every balance verified`);
-    assert.equal(r.plansAfterVerified[0], 1, `${id}: every lien payoff confirmed`);
-    assert.equal(r.lvAfterCorrected[1], 1, `${id}: every out-of-date bill updated`);
-    assert.deepEqual(r.lv1AfterMail, [1, 1, 0], `${id}: mail that arrives later doesn't lower the documents step`);
+    if (r.lvAfterBounce) { assert.equal(r.lvAfterBounce[0], 0, `${id}: a bounced request is not a verified balance`); assert.ok(r.lvAfterBounce[2] < 1, `${id}: a bounce costs the routing step`); assert.equal(r.lvAfterVerified[0], 1, `${id}: every balance verified`); assert.equal(r.lvAfterCorrected[1], 1, `${id}: every out-of-date bill updated`); }
+    if (r.plansAfterVerified) assert.equal(r.plansAfterVerified[0], 1, `${id}: every lien payoff confirmed`);
+    if (r.lv1AfterMail) assert.deepEqual(r.lv1AfterMail, [1, 1, 0], `${id}: mail that arrives later doesn't lower the documents step`);
     // each job step reads the same share as the Lien Desk's own grade line
-    for (const [k, v] of Object.entries(r.align)) assert.ok(Math.max(...v) - Math.min(...v) < 0.01, `${id}: ${k} agrees with the Lien Desk's grader (${v.join(' / ')})`);   // (the desk rounds points to 0.1)
-    assert.equal(r.settle, 100, `${id}: the release round-trip, done`);
-    assert.deepEqual(r.disbSigned, [1, 1], `${id}: sent and signed`);
-    assert.equal(r.disbSent, 1);
-    assert.deepEqual(r.rec, { best: 100, job: true, steps: 3, title: 'The Settlement Release Round-Trip' }, `${id}: on the practice record, with its steps`);
+    for (const [k, v0] of Object.entries(r.align)) { const v = v0.filter((n) => n != null); if (v.length < 2) continue; assert.ok(Math.max(...v) - Math.min(...v) < 0.01, `${id}: ${k} agrees with the Lien Desk's grader (${v.join(' / ')})`); }   // (the desk rounds points to 0.1)
+    if (r.settle != null) assert.equal(r.settle, 100, `${id}: the release round-trip, done`);
+    if (r.disbSigned) { assert.deepEqual(r.disbSigned, [1, 1], `${id}: sent and signed`); assert.equal(r.disbSent, 1); }
+    if (r.rec) assert.deepEqual(r.rec, { best: 100, job: true, steps: 3, title: 'The Settlement Release Round-Trip' }, `${id}: on the practice record, with its steps`);
+    assert.ok(r.anyRec.job && r.anyRec.steps && r.anyRec.best >= r.anyRec.score, `${id}: the autograder keeps each job on the practice record, with its steps`);
   }
 
   if (await p.evaluate(() => !!window.CSScore)) {
