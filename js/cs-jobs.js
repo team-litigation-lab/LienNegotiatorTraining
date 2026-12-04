@@ -9,9 +9,11 @@
   const st = () => window.state || {};
   const course = () => (typeof COURSE !== "undefined" ? COURSE : window.COURSE) || {};
   const APP = { file: ["📁", "Case File (CMS)"], mail: ["✉️", "Email"], drafts: ["✍️", "Drafting Tool"], sheet: ["📊", "Net Sheet"] };
-  const share = (list, f) => list.length ? list.reduce((a, x) => a + (f(x) ? 1 : 0), 0) / list.length : 1;
+  // a share of the items done; with nothing to do on this case, the step doesn't apply (null) and drops out of the score
+  const share = (list, f) => list.length ? list.reduce((a, x) => a + (f(x) ? 1 : 0), 0) / list.length : null;
+  const verified = (x, p) => !!((x.w.got.verified || {})[p.id] || x.w.got.corrected[p.id]);
+  const fileDocs = (x) => x.docs.filter((d) => d.group !== "Received by email");
   const out = (x) => (x.w.mail || []).filter((m) => m.dir === "out");
-  const mailedTo = (x, p) => out(x).some((m) => m.to === p.email);
   const ck = (x, s) => { const k = x.w.checks[s]; return k && k.total ? k.passed / k.total : 0; };
   const name = (c) => `${c.client.first} ${c.client.last}`;
   const lienP = (x) => x.c.payees.filter((p) => p.lien);
@@ -23,27 +25,27 @@
       ask: (c) => `${name(c)}'s case has settled. Before anything goes out, open the file in the CMS, read the release and every bill, ledger, PIP log and lien letter, and give me the first Net Sheet: what's owed today and what ${c.client.first} would net before reductions.`,
       steps: [
         { go: "file", w: 20, t: "Open every Settlement Release Form in the Case File", got: (x) => share(x.c.settlements, (s) => x.w.viewed["release-" + s.type]) },
-        { go: "file", w: 20, t: "Read every bill, ledger, PIP log and lien letter on file", got: (x) => share(x.docs, (d) => x.w.viewed[d.id]) },
+        { go: "file", w: 20, t: "Read every bill, ledger, PIP log and lien letter on file", got: (x) => share(fileDocs(x), (d) => x.w.viewed[d.id]) },
         { go: "sheet", w: 60, t: "Draft the initial Net Sheet: every balance squared with the PIP log, then Check it", got: (x) => ck(x, "initial") }
       ] },
     "lv": { title: "Balance Verification (LV) Requests", when: "Day 1",
       ask: (c) => `Verify every balance on ${name(c)}'s file. Email each provider and lienholder for a current balance or payoff (client's full name and date of loss in every email), and get an updated bill wherever ours is out of date.`,
       steps: [
-        { go: "mail", w: 40, t: "Email every provider and lienholder for a current balance or payoff", got: (x) => share(x.c.payees, (p) => mailedTo(x, p)) },
+        { go: "mail", w: 40, t: "Every provider and lienholder confirms a current balance or payoff (your request routed and answered)", got: (x) => share(x.c.payees, (p) => verified(x, p)) },
         { go: "mail", w: 40, t: "Get the updated bill or payoff wherever the file is out of date", got: (x) => share(x.outdated, (p) => x.w.got.corrected[p.id]) },
         { go: "mail", w: 20, t: "Every email routes the first time (subject line, client's full name and DOL, attachments)", got: (x) => { const n = out(x).length, r = (x.w.mail || []).filter((m) => m.dir === "in" && x.refusal.test(m.body || "")).length; return n ? Math.max(0, 1 - r / 5) : 0; } }
       ] },
     "plans": { title: "Health Plan and Lien Payoffs", when: "Day 2",
       ask: (c) => `Work the liens on ${name(c)}'s file: email each lienholder and health plan for its payoff, and put every lien and balance on the Net Sheet so I can see where we stand.`,
       steps: [
-        { go: "mail", w: 40, t: "Email each lienholder or health plan for its payoff", got: (x) => share(lienP(x).length ? lienP(x) : provP(x), (p) => mailedTo(x, p)) },
+        { go: "mail", w: 40, t: "Each lienholder or health plan confirms its payoff (your request routed and answered)", got: (x) => share(lienP(x).length ? lienP(x) : provP(x), (p) => verified(x, p)) },
         { go: "sheet", w: 60, t: "Every lien and balance on the Net Sheet, and it ties out", got: (x) => ck(x, "initial") }
       ] },
     "hs5-sim": { title: "Draft and Send the Reduction Requests", when: "Day 2",
       ask: (c) => `Draft a Reduction Request for every bill we can reduce on ${name(c)}'s case (file name, client, DOL, PIP, balance and the amount you're asking for), then send each one to the provider's billing office.`,
       steps: [
-        { go: "drafts", w: 60, t: "Draft each Reduction Request correctly in the Drafting Tool", got: (x) => x.reducible.length ? x.reducible.reduce((a, p) => a + (x.w.drafts.rr[p.id] && x.w.drafts.rr[p.id].file ? Math.max(0, 1 - x.rrIssues(p).length / 4) : 0), 0) / x.reducible.length : 1 },
-        { go: "mail", w: 40, t: "Send each Reduction Request, attached, to the provider", got: (x) => share(x.reducible, (p) => out(x).some((m) => m.to === p.email && (m.att || []).some((a) => a.kind === "rr" && a.ref === p.id))) }
+        { go: "drafts", w: 60, t: "Draft each Reduction Request correctly in the Drafting Tool", got: (x) => x.reducible.length ? x.reducible.reduce((a, p) => a + (x.w.drafts.rr[p.id] && x.w.drafts.rr[p.id].file ? Math.max(0, 1 - x.rrIssues(p).length / 4) : 0), 0) / x.reducible.length : null },
+        { go: "mail", w: 40, t: "Send each Reduction Request, attached, and billing accepts it (subject line, current balance)", got: (x) => share(x.reducible, (p) => !!x.w.got.answered[p.id]) }
       ] },
     "settlement": { title: "The Settlement Release Round-Trip", when: "Day 3",
       ask: (c) => `${name(c)}'s settlement needs its paperwork. Send me every Settlement Release Form, all attached, and get the fully executed release back before anything is disbursed.`,
@@ -73,10 +75,12 @@
   function result(m){
     const j = jobOf(m); if(!j) return null;
     let x; try{ x = window.LNDesk.job(); }catch(e){ return null; }
-    const steps = j.steps.map((s) => { let g = 0; try{ g = Math.max(0, Math.min(1, Number(s.got(x)) || 0)); }catch(e){} return Object.assign({}, s, { g, pts: Math.round(s.w * g) }); });
-    const score = Math.round(steps.reduce((a, s) => a + s.w * s.g, 0) * 100 / steps.reduce((a, s) => a + s.w, 0));
+    const steps = j.steps.map((s) => { let v = 0; try{ v = s.got(x); }catch(e){} const na = v === null, g = na ? 1 : Math.max(0, Math.min(1, Number(v) || 0)); return Object.assign({}, s, { g, na, pts: na ? 0 : Math.round(s.w * g) }); });
+    const live = steps.filter((s) => !s.na), tot = live.reduce((a, s) => a + s.w, 0);
+    const score = tot ? Math.round(live.reduce((a, s) => a + s.w * s.g, 0) * 100 / tot) : 0;
     return { j, x, steps, score };
   }
+  const stepsRec = (r) => r.steps.filter((s) => !s.na).map((s) => ({ t: s.t, w: s.w, got: Math.round(s.w * s.g * 10) / 10 }));
   // ⚙️ the autograder: each job's score, kept as the trainee's practice record (best and latest) whenever the work changes
   function sync(){
     const S = st(); if(!S.progress || S.isAdmin || !window.LNDesk) return;
@@ -84,7 +88,8 @@
     let changed = false;
     mods().forEach((m) => { const r = result(m); if(!r) return; const p = S.progress.practice[m.id];
       if(!p && r.score === 0) return;
-      if(!p || p.last !== r.score || (p.best || 0) < r.score){ S.progress.practice[m.id] = { best: Math.max((p && p.best) || 0, r.score), last: r.score, runs: (p && p.runs) || 1, at: new Date().toISOString(), sim: m.sim, job: true }; changed = true; } });
+      if(!p || p.last !== r.score || (p.best || 0) < r.score){ S.progress.practice[m.id] = Object.assign({}, p || {}, { best: Math.max((p && p.best) || 0, r.score), last: r.score, runs: (p && p.runs) || 1, at: new Date().toISOString(), sim: m.sim, job: true, title: r.j.title, steps: stepsRec(r) }); changed = true; }
+      else if(!p.steps || JSON.stringify(p.steps) !== JSON.stringify(stepsRec(r))){ p.steps = stepsRec(r); p.title = r.j.title; changed = true; } });
     if(changed && typeof window.saveProgress === "function") window.saveProgress();
   }
   function open(id, go){ const S = st(); S.jobFrom = id; if(typeof window.goto === "function") window.goto("desk"); if(go) window.LNDesk.tab(go); }
@@ -94,7 +99,7 @@
     if(S.isAdmin){ window.toast("Trainees submit their own work."); return; }
     S.progress.practice = S.progress.practice || {};
     const p = S.progress.practice[id] || {};
-    S.progress.practice[id] = { best: Math.max(p.best || 0, r.score), last: r.score, runs: (p.runs || 0) + 1, at: new Date().toISOString(), sim: m.sim, job: true, submitted: true };
+    S.progress.practice[id] = { best: Math.max(p.best || 0, r.score), last: r.score, runs: (p.runs || 0) + 1, at: new Date().toISOString(), sim: m.sim, job: true, submitted: true, title: r.j.title, steps: stepsRec(r) };
     if(typeof window.saveProgress === "function") window.saveProgress();
     window.toast(r.score >= 80 ? `✅ Submitted to ${(window.LN_FIRM || {}).attorney || "your attorney"}: ${r.score}/100.` : `Submitted: ${r.score}/100. Passing is 80: finish the open steps and submit again.`);
     if(window.render) window.render();
@@ -102,7 +107,7 @@
   function html(m){
     const r = result(m); if(!r) return "";
     const c = r.x.c, F = window.LN_FIRM || {}, S = st(), p = ((S.progress || {}).practice || {})[m.id];
-    const next = r.steps.findIndex((s) => s.g < 1);
+    const next = r.steps.filter((s) => !s.na).findIndex((s) => s.g < 1);
     return `<div class="jb">
       <section class="jb-order"><div class="jb-mail">
         <div class="jb-mhead"><span class="jb-tag">📨 Work order</span><b>${E(r.j.title)}</b></div>
@@ -111,7 +116,7 @@
         <p class="jb-tools"><button class="btn btn-ghost btn-sm" onclick="goto('caseprofile')">📁 Case Profile</button>${["file", "mail", "drafts", "sheet"].map((k) => `<button class="btn btn-ghost btn-sm" onclick="CSJobs.open('${m.id}','${k}')">${APP[k][0]} ${APP[k][1]} ↗</button>`).join("")}</p>
       </div></section>
       <section class="jb-steps"><h3>Your steps <small>graded automatically from your work</small></h3><ol>
-        ${r.steps.map((s, i) => `<li class="${s.g >= 1 ? "ok" : s.g > 0 ? "part" : ""}${i === next ? " next" : ""}"><span class="jb-ic">${s.g >= 1 ? "✓" : s.g > 0 ? "◐" : String(i + 1)}</span><span class="jb-t">${E(s.t)}<small>${APP[s.go][0]} ${APP[s.go][1]}</small></span><b>${s.pts}/${s.w}</b>${s.g < 1 ? `<button class="btn btn-sm ${i === next ? "btn-primary" : "btn-ghost"}" onclick="CSJobs.open('${m.id}','${s.go}')">Do it ↗</button>` : ""}</li>`).join("")}
+        ${r.steps.filter((s) => !s.na).map((s, i) => `<li class="${s.g >= 1 ? "ok" : s.g > 0 ? "part" : ""}${i === next ? " next" : ""}"><span class="jb-ic">${s.g >= 1 ? "✓" : s.g > 0 ? "◐" : String(i + 1)}</span><span class="jb-t">${E(s.t)}<small>${APP[s.go][0]} ${APP[s.go][1]}</small></span><b>${s.pts}/${s.w}</b>${s.g < 1 ? `<button class="btn btn-sm ${i === next ? "btn-primary" : "btn-ghost"}" onclick="CSJobs.open('${m.id}','${s.go}')">Do it ↗</button>` : ""}</li>`).join("")}
       </ol></section>
       <aside class="jb-score"><div class="jb-ring ${r.score >= 80 ? "pass" : ""}" style="--p:${r.score}"><span>${r.score}<small>/100</small></span></div>
         <p>${r.score >= 80 ? "✓ Passing: submit it to your attorney." : "Passing is 80. It updates as you work."}</p>
@@ -121,7 +126,7 @@
     </div>`;
   }
   // the Skill Activity slide and the Practice Lab card: the steps at a glance
-  function brief(m){ const r = result(m); return r ? { title: r.j.title, ask: r.j.ask(r.x.c), client: name(r.x.c), steps: r.steps, score: r.score, apps: [...new Set(r.j.steps.map((s) => APP[s.go][0] + " " + APP[s.go][1]))] } : null; }
+  function brief(m){ const r = result(m); return r ? { title: r.j.title, ask: r.j.ask(r.x.c), client: name(r.x.c), steps: r.steps.filter((s) => !s.na), score: r.score, apps: [...new Set(r.j.steps.map((s) => APP[s.go][0] + " " + APP[s.go][1]))] } : null; }
   // the bar on top of the Lien Desk while a job is open
   function bar(){ const S = st(), id = S.jobFrom; if(!id) return ""; const m = (course().days || []).flatMap((d) => d.modules).find((x) => x.id === id), r = result(m); if(!r) return "";
     return `<div class="jb-bar"><button class="back-link" onclick="CSJobs.back()">← Back to the work order</button><b>📨 ${E(r.j.title)}</b><span>${r.steps.filter((s) => s.g >= 1).length}/${r.steps.length} steps · ${r.score}/100</span></div>`; }

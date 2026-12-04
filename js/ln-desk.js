@@ -467,6 +467,7 @@ function respond(c, w, out){
   }
   // a request for an updated bill or payoff
   if(/updat|itemi|current|statement|balance|payoff|ledger|bill/.test(all)){
+    w.got.verified = w.got.verified || {}; w.got.verified[p.id] = true;   // a balance verified (routed and answered): the Practice Lab's LV jobs read it
     if(p.onFile){
       w.got.corrected[p.id] = true;
       deliver(w, Object.assign({ subject: re, body: `Good day,\n\nPlease see the attached ${p.lien ? "updated payoff" : "updated itemized statement"} for ${lf} (DOL ${c.dol}). The current ${p.lien ? "payoff" : "balance"} is ${money(figures(p, true).balance)}.` + sig(p.lien ? "Payoff Department" : "Billing Department", p.name),
