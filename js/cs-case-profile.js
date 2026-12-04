@@ -117,6 +117,17 @@
       <span class="cp-assign-who">${has.length ? `Assigned to: ${has.map((r) => `${E(who(r))} <button type="button" class="cp-unassign" title="Clear this trainee's case" onclick="assignCase('${E(r.id)}', '')">✕</button>`).join(", ")}` : "Not assigned to anyone yet."}</span></div>`;
   }
 
+  // ← Back to lessons: the lesson step the profile was opened from, or else where the trainee is in their progress
+  function backTo(){
+    const S = st(), f = S.cpFrom;
+    if(f && typeof dayByNum === "function" && dayByNum(f.day)){ const steps = stepsOf(dayByNum(f.day)), s = steps[f.step]; return { day: f.day, step: f.step, label: `Day ${f.day} · ${s ? s.title : "your lesson"}` }; }
+    const r = typeof resumeTarget === "function" ? resumeTarget() : null;
+    return r || null;
+  }
+  function backBar(){
+    const b = backTo();
+    return `<div class="cp-foot"><button type="button" class="btn btn-primary cp-back" onclick="CSCaseProfile.back()">← Back to lessons</button><span>${b ? `Returns to ${E(b.label)}` : "Returns to your Dashboard"}</span></div>`;
+  }
   function html(){
     const c = theCase(); if(!c) return `<div class="card empty">No case yet.</div>`;
     const k = TABS.some((t) => t[0] === UI.tab) ? UI.tab : "first", t = TABS.find((x) => x[0] === k);
@@ -130,6 +141,7 @@
         <p class="cp-epi">"Settled for ${money(gross(c))} · ${c.payees.filter(isLien).length} lien${c.payees.filter(isLien).length === 1 ? "" : "s"} and ${c.payees.filter((p) => !isLien(p)).length} provider${c.payees.filter((p) => !isLien(p)).length === 1 ? "" : "s"} to resolve before closing"</p></div></header>
       <nav class="cp-tabs" role="tablist">${TABS.map(([id, ic, label]) => `<button type="button" role="tab" aria-selected="${id === k}" class="${id === k ? "on" : ""}" onclick="CSCaseProfile.tab('${id}')">${id === k ? "📌 " : ""}${E(label)}</button>`).join("")}</nav>
       <article class="cp-card"><div class="cp-eye">${t[1]} ${E(t[2])}</div><h2>${E(t[2] === "Read This First" ? "Your Case for the Whole Track" : t[2])}</h2>${tabBody(c, k)}</article>
+      ${backBar()}
     </section>`;
   }
 
@@ -142,6 +154,9 @@
 .cp-assign-btn:hover{background:#92400E;}
 .cp-assign-who{color:#475569;font-weight:600;}
 .cp-unassign{border:0;background:none;color:#B91C1C;cursor:pointer;font-weight:800;padding:0 2px;}
+.cp-foot{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:6px 0 4px;}
+.cp-back{font-size:17px !important;padding:11px 26px !important;}
+.cp-foot span{color:#475569;font-size:14px;font-weight:600;}
 .cp-admin select{margin-left:6px;padding:4px 8px;border-radius:8px;border:1px solid #CBD5E1;font:inherit;}
 .cp-hero{display:flex;gap:20px;align-items:center;background:#1A2238;border-radius:14px;padding:18px 24px;color:#fff;box-shadow:0 10px 30px -18px rgba(26,34,56,.7);background-image:radial-gradient(circle at 100% 50%, rgba(217,119,36,.25), transparent 45%);}
 .cp-emblem{width:88px;height:88px;flex:none;border-radius:10px;border:1.5px solid #E8B84B;background:#1E2742;display:grid;place-items:center;font-size:44px;}
@@ -174,6 +189,7 @@
     html, tabs: TABS,
     tab(k){ UI.tab = k; if(window.render) window.render(); },
     pick(id){ UI.pick = id; if(window.render) window.render(); },
+    back(){ const b = backTo(), S = st(); S.cpFrom = null; if(b){ S.dayNum = b.day; S.step = b.step; window.goto("player"); } else window.goto("dashboard"); },
     assign(){
       const el = document.getElementById("cpAssignWho"), c = theCase();
       if(!el || !el.value){ if(window.toast) toast("Choose a trainee first."); return; }
