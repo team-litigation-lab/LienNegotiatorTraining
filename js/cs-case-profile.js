@@ -103,13 +103,27 @@
     return "";
   }
 
+  // 🎯 Assign the previewed case to a trainee, right here (the same assign:<id> record as 🛡 Admin → Trainees → Case).
+  function assignBar(c){
+    const ad = st().admin || {};
+    if(!ad.rows && !ad.loading && typeof window.loadAdmin === "function") setTimeout(() => window.loadAdmin(), 0);
+    const rows = ad.rows || [], asg = ad.assign || {};
+    const who = (r) => r.name || [r.first, r.last].filter(Boolean).join(" ") || r.id;
+    const has = rows.filter((r) => (asg[r.id] || {}).caseId === c.id);
+    const opts = rows.map((r) => { const cur = (asg[r.id] || {}).caseId; return `<option value="${E(r.id)}">${E(who(r))}${r.batch ? " · " + E(r.batch) : ""}${cur ? (cur === c.id ? " · ✓ this case" : " · has a case") : ""}</option>`; }).join("");
+    return `<div class="cp-assign"><b>🎯 Assign this case</b>
+      ${ad.loading && !rows.length ? `<span>Loading trainees…</span>` : rows.length ? `<select id="cpAssignWho" aria-label="Trainee"><option value="">Choose a trainee…</option>${opts}</select>
+      <button type="button" class="cp-assign-btn" onclick="CSCaseProfile.assign()">Assign to trainee</button>` : `<span>No trainees yet.</span>`}
+      <span class="cp-assign-who">${has.length ? `Assigned to: ${has.map((r) => `${E(who(r))} <button type="button" class="cp-unassign" title="Clear this trainee's case" onclick="assignCase('${E(r.id)}', '')">✕</button>`).join(", ")}` : "Not assigned to anyone yet."}</span></div>`;
+  }
+
   function html(){
     const c = theCase(); if(!c) return `<div class="card empty">No case yet.</div>`;
     const k = TABS.some((t) => t[0] === UI.tab) ? UI.tab : "first", t = TABS.find((x) => x[0] === k);
     const all = (window.LNDesk && LNDesk.cases) || [];
     const s0 = c.settlements[0] || {};
     return `<section class="cp">
-      ${st().isAdmin ? `<div class="cp-admin"><label>Preview a case <select onchange="CSCaseProfile.pick(this.value)">${all.map((x) => `<option value="${E(x.id)}"${x.id === c.id ? " selected" : ""}>${E(x.client.first + " " + x.client.last)} · ${E(x.caseNo)}</option>`).join("")}</select></label><span>Trainers assign a case to each trainee in 🛡 Admin → Trainees → Case; the trainee sees only theirs.</span></div>` : ""}
+      ${st().isAdmin ? `<div class="cp-admin"><label>Preview a case <select onchange="CSCaseProfile.pick(this.value)">${all.map((x) => `<option value="${E(x.id)}"${x.id === c.id ? " selected" : ""}>${E(x.client.first + " " + x.client.last)} · ${E(x.caseNo)}</option>`).join("")}</select></label>${assignBar(c)}</div>` : ""}
       <header class="cp-hero"><div class="cp-emblem" aria-hidden="true">⚖️</div><div>
         <h1>${E(name(c))} v. ${E(String(s0.insured || s0.carrier || "Defendant").replace(/\s*\(.*\)\s*$/, ""))}</h1>
         <p class="cp-sub">Personal Injury · ${E((c.facts || "").split(/[.;]/)[0])} · ${c.venue ? `${E(c.venue.county)} County, ${E(c.venue.state)}` : ""} · Case ${E(c.caseNo)}</p>
@@ -122,6 +136,12 @@
   const CSS = `
 .cp{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:12px;font-family:'Plus Jakarta Sans', Inter, system-ui, sans-serif;}
 .cp-admin{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:8px 14px;font-size:13.5px;color:#1E293B;font-weight:600;}
+.cp-assign{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto;padding-left:14px;border-left:1px solid #BFDBFE;font-size:13.5px;color:#1E293B;}
+.cp-assign select{padding:5px 8px;border-radius:8px;border:1px solid #CBD5E1;font:inherit;min-width:240px;}
+.cp-assign-btn{background:#B45309;color:#fff;border:0;border-radius:9999px;padding:7px 16px;font:inherit;font-weight:800;cursor:pointer;}
+.cp-assign-btn:hover{background:#92400E;}
+.cp-assign-who{color:#475569;font-weight:600;}
+.cp-unassign{border:0;background:none;color:#B91C1C;cursor:pointer;font-weight:800;padding:0 2px;}
 .cp-admin select{margin-left:6px;padding:4px 8px;border-radius:8px;border:1px solid #CBD5E1;font:inherit;}
 .cp-hero{display:flex;gap:20px;align-items:center;background:#1A2238;border-radius:14px;padding:18px 24px;color:#fff;box-shadow:0 10px 30px -18px rgba(26,34,56,.7);background-image:radial-gradient(circle at 100% 50%, rgba(217,119,36,.25), transparent 45%);}
 .cp-emblem{width:88px;height:88px;flex:none;border-radius:10px;border:1.5px solid #E8B84B;background:#1E2742;display:grid;place-items:center;font-size:44px;}
@@ -153,6 +173,11 @@
   window.CSCaseProfile = {
     html, tabs: TABS,
     tab(k){ UI.tab = k; if(window.render) window.render(); },
-    pick(id){ UI.pick = id; if(window.render) window.render(); }
+    pick(id){ UI.pick = id; if(window.render) window.render(); },
+    assign(){
+      const el = document.getElementById("cpAssignWho"), c = theCase();
+      if(!el || !el.value){ if(window.toast) toast("Choose a trainee first."); return; }
+      if(typeof window.assignCase === "function") window.assignCase(el.value, c.id);
+    }
   };
 })();
