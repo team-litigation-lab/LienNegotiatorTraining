@@ -64,7 +64,7 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
       await p.waitForSelector('.stage-agenda');
       const total = Number((await p.textContent('.step-count')).match(/of (\d+)/)[1]);
       await noSideScroll(p, `${tag} day ${day} agenda`);
-      for (let i = 2; i < total; i++) {
+      for (let i = 2; i <= total; i++) {
         await p.click('.next-btn');
         await p.waitForSelector('.stage-module');
         assert.match(await p.textContent('.step-count'), new RegExp(`Step ${i} of ${total}`));
@@ -101,16 +101,21 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
         }
         await noSideScroll(p, what);
       }
-      await p.click('.next-btn');
-      await p.waitForSelector('.stage-done');
-      assert.doesNotMatch(await p.textContent('.stage-banner'), /&amp;|&lt;|&gt;|&#39;|&quot;/, `day ${day}: the wrap-up banner shows its title once escaped`);
+      // 🏁 no Wrap-up step: the last step's END of Module waits for the day's ✍️ Knowledge Check
+      assert.equal(await p.locator('.stage-done, .done-box').count(), 0, 'no Wrap-up step');
+      assert.match(await p.textContent('.next-btn'), /END of Module|Knowledge Check first/);
+      if (await p.evaluate(() => !!kcOf(dayByNum(state.dayNum)) && !kcDone(dayByNum(state.dayNum)))) {
+        await p.click('.next-btn');
+        await p.waitForSelector('.px-kcsheet');   // held: it opens the Knowledge Check instead of ending the module
+        await p.evaluate(() => { const k = kcOf(dayByNum(state.dayNum)); state.progress.practice = state.progress.practice || {}; state.progress.practice[k.id] = { best: 90, last: 90, runs: 1, at: new Date().toISOString() }; });
+        await p.evaluate((t) => stepTo(t - 1), total); await p.waitForSelector('.stage-module');
+      }
+      assert.match(await p.textContent('.next-btn'), /END of Module/, `day ${day}: END of Module once the Knowledge Check is done`);
       // Days 2 and 3 have a Case Activity: clicking past it doesn't finish the case, so the day isn't complete yet
       // (.github/scripts/desk.cjs plays the case itself). Day 1 completes on its steps alone.
       const hasLab = day !== 1;
-      assert.match(await p.textContent('.done-box h2'), hasLab ? /Almost there/ : new RegExp(`Day ${day} is complete`));
-      assert.equal(await p.locator('.wrap-box').count(), 0, 'no role-request instructions');
       assert.equal(await p.locator('.trainer-notes').count(), 0, 'a trainee never sees trainer notes');
-      await p.click('.next-btn');   // Finish → the dashboard
+      await p.click('.next-btn');   // END of Module → the dashboard
       await p.waitForSelector('.day-card');
       assert.equal(await p.locator(`#day-${day}.mc-done`).count(), hasLab ? 0 : 1, `day ${day} ${hasLab ? 'waits for its case activity' : 'shows as completed'}`);
     }
@@ -118,7 +123,7 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
     await p.click('#day-2 .module-start-btn'); await p.waitForSelector('.obj-list li');
     await p.click('.stage-bar .btn-primary'); await p.waitForSelector('.stage');
     await p.click('text=Slide Map'); await p.click('#overlay .map-list li:nth-child(3) button');
-    await p.waitForSelector('.stage-module'); assert.match(await p.textContent(".step-count"), /Step 3 of 7/);   // Day 2: agenda, 5 modules (its video is on the Day card, its simulation in the Practice Lab), wrap-up
+    await p.waitForSelector('.stage-module'); assert.match(await p.textContent(".step-count"), /Step 3 of 7/);   // Day 2: agenda, 5 modules (its video is on the Day card), its Skill Activity slide before the Knowledge Check
     await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
     // 🎬 a day's videos open from its Day card, not as a step
     await p.click('#day-3 .dc-vid'); await p.waitForSelector('#overlay .vid-panel');

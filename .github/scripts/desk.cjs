@@ -52,7 +52,7 @@ const ticket = (t) => { const p = b64u(JSON.stringify(Object.assign({ p: PORTAL_
     await p.waitForFunction((n) => state.progress.desk.cases.johndoe.mail.filter((x) => x.dir === 'in').length > n, before, { timeout: 8000 });
     return lastIn();
   }
-  async function fill(cells) { await tab('Net Sheet'); for (const [k, v] of Object.entries(cells)) await p.fill(`.ld-in[data-k="${k}"]`, String(v)); }
+  async function fill(cells) { await tab('Net Sheet'); for (const [k, v] of Object.entries(cells)) { await p.evaluate((k) => LNDesk.sheetTabFor(k), k); await p.fill(`.ld-in[data-k="${k}"]`, String(v)); } }
   async function draft(label, fields) {
     await tab('Drafts');
     await p.click(`.ld-list button:has-text("${label}")`);
