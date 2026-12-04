@@ -774,6 +774,7 @@ function goto(view, arg){
   state.view = view;
   if(view === "day") state.dayNum = Number(arg) || state.dayNum;
   if(view === "lab"){ state.labId = arg || state.labId; if(!moduleById(state.labId)) state.view = "practice"; } else if(view !== "player") state.labFrom = null;
+  if(view !== "desk" && view !== "lab") state.jobFrom = null;
   if((view === "day" || view === "player") && !dayByNum(state.dayNum)) state.view = "dashboard";
   if(state.traineeId) store(TOKEN_KEYS.last, JSON.stringify({view: state.view, dayNum: state.dayNum, step: state.step}));
   render();
@@ -1013,21 +1014,24 @@ function labStatus(m){
 }
 const labTitle = (m) => String(m.title || "").replace(/^(Simulation|Practice Lab|Practice Session|Practical Simulation)\s*:\s*/i, "") || m.title;
 function viewPracticeLab(){
+  if(window.CSJobs) CSJobs.sync();
   const cards = COURSE.days.flatMap((d) => labMods(d).map((m) => ({ d, m })));
-  return `<section class="lab-hub"><p class="eyebrow">Practice Lab</p><h1>Work the File: Real-World Simulations</h1>
-    <p class="lab-lead">You're the ${esc(COURSE.role || "Specialist")} on John Doe's file. Each simulation hands you the documents as they arrive, then the calls, emails, figures and entries the job asks for. Every day's Practice Lab is open: start any of them at any time, and try again as often as you like.</p>
+  return `<section class="lab-hub"><p class="eyebrow">Practice Lab</p><h1>${HAS_DESK() ? "The Job, Hands-On: Work Your Case" : "Work the File: Real-World Simulations"}</h1>
+    <p class="lab-lead">${HAS_DESK() ? `You're the ${esc(COURSE.role || "Specialist")} on your assigned case. Every activity is a work order from the attorney, done in the real tools: the Case File, Email, the Drafting Tool and the Net Sheet. Providers, lienholders, the client and your trainer answer what you send, and each job is graded automatically from your work.` : `You're the ${esc(COURSE.role || "Specialist")} on John Doe's file. Each simulation hands you the documents as they arrive, then the calls, emails, figures and entries the job asks for. Every day's Practice Lab is open: start any of them at any time, and try again as often as you like.`}</p>
     <div class="lab-tools">${[["file", "📁", "Case File (CMS)", "Your case's release, bills, lien letters, payoffs and costs"], ["mail", "✉️", "Email Simulator", "Send and receive: providers, lienholders, the client and your trainer answer"], ["drafts", "✍️", "Drafting Tool", "Reduction requests and payoff letters, with a live preview"], ["sheet", "📊", "Net Sheet (Google Sheets)", "The settlement, fee, costs and every balance, checked as you go"]].map(([k, ic, t, n]) => `<button class="lab-tool" onclick="goto('desk');LNDesk.tab('${k}')"><span class="lt-ic">${ic}</span><span><b>${t}</b><small>${n}</small></span><span class="lt-go">Open ↗</span></button>`).join("")}</div>
     <div class="lab-grid">${cards.map(({ d, m }) => { const s = labStatus(m), sim = (window.CS_PRACTICE || {})[m.sim] || {}, n = (sim.scenarios || []).reduce((a, x) => a + x.steps.length, 0);
-      return `<div class="card lab-card" onclick="goto('lab','${m.id}')">
-        <div class="lab-card-h"><div class="mh-day">Day ${d.day} · Practice Lab</div><div class="mh-title">${esc(labTitle(m))}</div></div>
+      const jb = JOB(m) ? CSJobs.brief(m) : null;
+      return `<div class="card lab-card${jb ? " lab-card-job" : ""}" onclick="goto('lab','${m.id}')">
+        <div class="lab-card-h"><div class="mh-day">Day ${d.day} · Practice Lab</div><div class="mh-title">${esc(jb ? jb.title : labTitle(m))}</div></div>
         <div class="lab-card-b"><div class="module-icon" aria-hidden="true">${d.icon || "🎯"}</div>
-          <p class="lab-desc">${esc(m.note || sim.intro || "")}</p>
-          <p class="lab-meta">${(sim.scenarios || []).length} scenarios · ${n} steps · John Doe's file</p>
+          <p class="lab-desc">${esc(jb ? jb.ask : m.note || sim.intro || "")}</p>
+          <p class="lab-meta">${jb ? `${jb.steps.length} steps · ${esc(jb.apps.join(" · "))} · ${esc(jb.client)}'s case` : `${(sim.scenarios || []).length} scenarios · ${n} steps · John Doe's file`}</p>
           <div class="lab-status ${s.cls}"><span>${s.icon}</span> ${esc(s.text)}</div>
-          <button class="btn btn-primary lab-open" onclick="event.stopPropagation(); goto('lab','${m.id}')">${s.cls === "st-notstarted" ? "Open the simulation" : "Open again"} →</button></div></div>`; }).join("") || `<div class="card empty">No simulations yet.</div>`}</div></section>`;
+          <button class="btn btn-primary lab-open" onclick="event.stopPropagation(); goto('lab','${m.id}')">${jb ? (s.cls === "st-notstarted" ? "Open the work order" : "Continue the job") : s.cls === "st-notstarted" ? "Open the simulation" : "Open again"} →</button></div></div>`; }).join("") || `<div class="card empty">No simulations yet.</div>`}</div></section>`;
 }
 // 🎯 A Skill Activity slide (the CM deck's layout): the task sequence, the case documents, where the work is done, ▶ Start.
 function activityHtml(m, d, i){
+  if(JOB(m)) return jobActivityHtml(m, d, i);
   const b = window.CSPractice && CSPractice.brief(m); if(!b) return "";
   const st = labStatus(m);
   return `<div class="ag sa">
@@ -1039,15 +1043,32 @@ function activityHtml(m, d, i){
       <h4>🛠 Where you do the work</h4><p class="sa-apps">${b.apps.map((a) => `<span class="sa-app">${esc(a)}</span>`).join("")}<button class="btn btn-sm btn-ghost" onclick="goto('desk')">🗂 Lien Desk ↗</button></p>
     </section></div>`;
 }
+// 🧰 the Skill Activity slide for a hands-on job: the work order and its steps, ▶ Start the job
+function jobActivityHtml(m, d, i){
+  const b = CSJobs.brief(m), st = labStatus(m);
+  return `<div class="ag sa">
+    <section class="ag-seq"><h3>The Job: Task Sequence</h3><div class="ag-list">${b.steps.map((x, k) => `<div class="ag-row"><span class="ag-n">${String(k + 1).padStart(2, "0")}</span><span class="ag-t">${esc(x.t)}</span><span class="ag-tag">${x.g >= 1 ? "✓ done" : x.w + " pts"}</span></div>`).join("")}</div>
+      <button class="btn btn-primary sa-start" onclick="startActivity('${m.id}', ${i})">▶ ${st.cls === "st-notstarted" ? "Start the job" : "Continue the job"}</button>
+      <p class="sa-status">${st.icon} ${esc(st.text)}</p></section>
+    <section class="ag-focus"><h3>📨 Work order · ${esc(b.title)}</h3><p class="ag-focus-line"><span class="ag-sq"></span>${esc(b.ask)}</p>
+      <h4>🛠 Where you do the work</h4><p class="sa-apps">${b.apps.map((a) => `<span class="sa-app">${esc(a)}</span>`).join("")}<button class="btn btn-sm btn-ghost" onclick="goto('caseprofile')">📁 Case Profile ↗</button></p>
+      <p class="sa-note">Hands-on, on ${esc(b.client)}'s case: graded automatically from the emails, drafts and Net Sheet you complete.</p>
+    </section></div>`;
+}
 // ▶ from a Skill Activity slide: the simulation opens on its own page, and ← Back returns to the slide
 function startActivity(id, step){ state.labFrom = { day: state.dayNum, step }; goto("lab", id); }
 function backToSlide(){ const f = state.labFrom; state.labFrom = null; if(f && dayByNum(f.day)){ state.dayNum = f.day; state.step = f.step; return goto("player"); } goto("practice"); }
+// 🧰 a Practice Lab activity that is the job itself, done in the Lien Desk (js/cs-jobs.js)
+// this course always has the Lien Desk
+function HAS_DESK(){ return !!window.LNDesk; }
+const JOB = (m) => HAS_DESK() && window.CSJobs && CSJobs.has(m);
 function viewLab(){
+  if(window.CSJobs) CSJobs.sync();
   const m = moduleById(state.labId), d = dayByNum(m.day) || COURSE.days.find((x) => x.modules.some((y) => y.id === m.id)) || {};
   return `<div class="lab-top">${state.labFrom ? `<button class="back-link" onclick="backToSlide()">← Back to the slide</button>` : `<button class="back-link" onclick="goto('practice')">← Back to the Practice Lab</button>`}
       <span class="lab-day">[ Day ${d.day} Practice Lab ]</span>
       <button class="btn btn-ghost btn-sm" onclick="goto('day',${d.day})">Return to Day ${d.day}</button></div>
-    <div class="stage stage-module lab-stage"><h2 class="stage-title">${esc(m.title)}</h2><div class="stage-body">${window.CSPractice ? CSPractice.html(m) : ""}</div></div>`;
+    ${JOB(m) ? `<div class="stage stage-module lab-stage lab-job"><h2 class="stage-title">🧰 ${esc(CSJobs.brief(m).title)}</h2><div class="stage-body">${CSJobs.html(m)}</div></div>` : `<div class="stage stage-module lab-stage"><h2 class="stage-title">${esc(m.title)}</h2><div class="stage-body">${window.CSPractice ? CSPractice.html(m) : ""}</div></div>`}`;
 }
 function closeOverlay(){ const o = document.getElementById("overlay"); if(o) o.remove(); }
 function overlay(head, body){
@@ -1466,7 +1487,7 @@ function render(){
   else if(state.view === "admin" && state.isAdmin) main = viewAdmin();
   else if(state.view === "day" && dayByNum(state.dayNum)) main = viewDay();
   else if(state.view === "player" && dayByNum(state.dayNum)) main = viewPlayer();
-  else if(state.view === "desk") main = LNDesk.view();
+  else if(state.view === "desk") main = (window.CSJobs ? CSJobs.bar() : "") + LNDesk.view();
   else if(state.view === "practice") main = viewPracticeLab();
   else if(state.view === "caseprofile" && window.CSCaseProfile) main = CSCaseProfile.html();
   else if(state.view === "lab" && moduleById(state.labId)) main = viewLab();
@@ -1503,8 +1524,9 @@ function render(){
 </script>
 <script src="/js/ln-viewer.js?v=2026.11.12"></script>
 <script src="/js/ln-deck.js?v=2026.11.26"></script>
-<script src="/js/ln-desk.js?v=2026.12.04n"></script>
+<script src="/js/ln-desk.js?v=2026.12.04j"></script>
 <script src="/js/cs-case-profile.js?v=2026.12.04as"></script>
+<script src="/js/cs-jobs.js?v=2026.12.04"></script>
 <!-- 📋 Compliance and Platform Utilization Monitoring: 🛡 Admin → a trainee's 📋 Monitoring (days, modules, process questions, last opened, last on the platform) -->
 <script src="/js/ln-compliance-monitor.js?v=2026.11.26"></script>
 <!-- 🟨 lesson cards framed as on the LSH Academy Index: navy along the top fading to gold, on a white card (the same file in every LSH course; the buttons stay as they are) -->

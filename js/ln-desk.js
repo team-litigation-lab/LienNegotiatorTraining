@@ -63,7 +63,7 @@ function caseId(){
 }
 const CASE = () => CASES.find((c) => c.id === caseId()) || CASES[0];
 function W(){ const d = prog(), id = caseId(); d.caseId = id; d.cases[id] = d.cases[id] || { mail: [], viewed: {}, sheet: { cells: {} }, checks: {}, got: { corrected: {}, approved: {}, answered: {} }, drafts: { rr: {}, cs: {} } }; return d.cases[id]; }
-function save(){ if(!window.state.isAdmin) try{ keepGrade(); }catch(e){} if(typeof window.saveProgress === "function") window.saveProgress(); }
+function save(){ if(!window.state.isAdmin){ try{ keepGrade(); }catch(e){} try{ if(window.CSJobs) window.CSJobs.sync(); }catch(e){} } if(typeof window.saveProgress === "function") window.saveProgress(); }
 const traineeFirst = () => { const t = window.state.trainee || {}; return String(t.firstName || String(t.name || "").split(/\s+/)[0] || "").trim(); };
 const traineeName = () => String((window.state.trainee || {}).name || "").trim();
 
@@ -668,6 +668,8 @@ function bindSheet(){
   }));
 }
 window.LNDesk = {
+  // 🧰 for the Practice Lab's hands-on jobs (js/cs-jobs.js): the trainee's own work on their case, read-only
+  job: () => { const c = CASE(), w = W(); return { c, w, docs: docs(c, w), outdated: outdated(c), reducible: c.payees.filter(reducible), rrIssues: (p) => rrValid(c, w, p), csIssues: () => csIssues(c, w), refusal: REFUSAL }; },
   view, tasks, cases: CASES, caseOf: () => CASE(), expected: (stage) => expected(CASE(), W(), stage),
   stageDone: (stage) => tasks(stage).every((t) => t.ok),
   after(){ if(document.querySelector(".ld-sheet")) bindSheet(); },
