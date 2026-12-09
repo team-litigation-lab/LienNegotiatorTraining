@@ -21,7 +21,7 @@
 
   // Each step: what to do, where (the desk tab), its weight, and got(x) → 0..1 from the trainee's own work.
   const JOBS = {
-    "lv1-sim": { title: "Open the Settled File and Identify the Lien Holders", when: "Day 1",
+    "lv1-sim": { title: "Lien Verification Email Sim: Identify and E-mail the Lien Holders", when: "Day 1",
       ask: (c) => `${name(c)}'s case has settled. Get to know the file, find everyone who holds a lien or is owed a balance on it, and reach out to each of them.`,
       // Day 1 is the Case File and the Email only: no Net Sheet or drafting yet
       todo: ["Open the 📁 Case File and get to know the case: the client, the date of loss and how it settled.", "Open every Settlement Release Form (BI, UM) and note the settlement amount.", "Open and read every document on file: the itemized bills, the ledgers, the PIP log and each lien letter.", "From those documents, list every provider and every lien holder on the file: who billed, who sent a lien letter, who paid (PIP, the health plan, Medicare or Medicaid).", "In ✉️ Email, press ✉️ New email and write to each one. Subject: Client's name - Lien holder - Request for Lien Verification. Put the client's full name and date of loss in every e-mail.", "Read each reply. If one comes back unable to locate the account, add what was missing and send it again."],
