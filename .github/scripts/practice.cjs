@@ -31,9 +31,10 @@ const ticket = (t) => { const p = b64u(JSON.stringify(t)); return `${p}.${b64u(c
       if (await p.evaluate((id) => !!(window.CSJobs && HAS_DESK() && CSJobs.has(moduleById(id))), m.id)) {
         await p.waitForSelector('.jb');
         assert.equal(await p.locator('.jb .px-opt, .jb input[type=radio]').count(), 0, `${m.id}: no questions, the job is done in the desk`);
-        // a general instruction, not a checklist: no steps or live score before the trainee submits
-        assert.equal(await p.locator('.jb-steps li.next, .jb-steps button, .jb-steps ol').count(), 0, `${m.id}: no step list before submitting`);
-        assert.match(await p.textContent('.jb-steps'), /Nobody lists the steps/, `${m.id}: the general instruction`);
+        // as in CM: 📂 Your Case, then ✅ What to do step by step, where, and what to hand in; no review or live score before submitting
+        assert.ok(await p.locator('.jb-todo ol li').count() >= 3, `${m.id}: the step-by-step instructions`);
+        assert.match(await p.textContent('.jb-todo'), /Where:[\s\S]*Hand in:/, `${m.id}: where and what to hand in`);
+        assert.equal(await p.locator('.jb-steps').count(), 0, `${m.id}: no review before submitting`);
         assert.match(await p.textContent('.jb-ask'), /\w/, `${m.id}: the attorney's ask`);
         assert.match(await p.textContent('.jb-score'), /Not submitted yet/);
         await p.click(`.jb-tools button[onclick*="'mail'"]`); await p.waitForSelector('.jb-bar');   // the tools open the desk
