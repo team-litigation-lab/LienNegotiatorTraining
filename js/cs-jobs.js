@@ -21,15 +21,20 @@
 
   // Each step: what to do, where (the desk tab), its weight, and got(x) → 0..1 from the trainee's own work.
   const JOBS = {
-    "lv1-sim": { title: "Open the Settled File and Run the First Numbers", when: "Day 1",
-      ask: (c) => `${name(c)}'s case has settled. Get to know the file, then give me the first Net Sheet so I can see where we stand.`,
+    "lv1-sim": { title: "Open the Settled File and Identify the Lien Holders", when: "Day 1",
+      ask: (c) => `${name(c)}'s case has settled. Get to know the file, find everyone who holds a lien or is owed a balance on it, and reach out to each of them.`,
+      // Day 1 is the Case File and the Email only: no Net Sheet or drafting yet
+      todo: ["Open the 📁 Case File and get to know the case: the client, the date of loss and how it settled.", "Open every Settlement Release Form (BI, UM) and note the settlement amount.", "Open and read every document on file: the itemized bills, the ledgers, the PIP log and each lien letter.", "From those documents, list every provider and every lien holder on the file: who billed, who sent a lien letter, who paid (PIP, the health plan, Medicare or Medicaid).", "In ✉️ Email, press ✉️ New email and write to each one. Subject: Client's name - Lien holder - Request for Lien Verification. Put the client's full name and date of loss in every e-mail.", "Read each reply. If one comes back unable to locate the account, add what was missing and send it again."],
+      output: "Every release and document read, and every provider and lien holder on the file reached in writing.",
       steps: [
-        { go: "file", w: 20, t: "Open every Settlement Release Form in the Case File", got: (x) => share(x.c.settlements, (s) => x.w.viewed["release-" + s.type]) },
-        { go: "file", w: 20, t: "Read every bill, ledger, PIP log and lien letter on file", got: (x) => share(fileDocs(x), (d) => x.w.viewed[d.id]) },
-        { go: "sheet", w: 60, t: "Draft the initial Net Sheet: every balance squared with the PIP log, then Check it", got: (x) => ck(x, "initial") }
+        { go: "file", w: 30, t: "Open every Settlement Release Form in the Case File", got: (x) => share(x.c.settlements, (s) => x.w.viewed["release-" + s.type]) },
+        { go: "file", w: 30, t: "Read every bill, ledger, PIP log and lien letter on file", got: (x) => share(fileDocs(x), (d) => x.w.viewed[d.id]) },
+        { go: "mail", w: 40, t: "Identify every lien holder and provider, and e-mail each one (the client's full name and DOL in every e-mail)", got: (x) => share(x.c.payees, (p) => verified(x, p) || (out(x).some((m) => m.to === p.email) && !(x.w.mail || []).some((m) => m.dir === "in" && m.fromEmail === p.email && x.refusal.test(m.body || "")))) }
       ] },
     "lv": { title: "Balance Verification (LV) Requests", when: "Day 1",
       ask: (c) => `Before we can close ${name(c)}'s file I need to know exactly what is owed. Verify every balance on the file.`,
+      todo: ["In the 📁 Case File, check each bill's date and balance against the PIP log, and note which ones are out of date.", "In ✉️ Email, press ✉️ New email to each provider and lien holder asking for the current balance or payoff. Use the LV Guide's subject line, and the client's full name and date of loss.", "Where the bill on file is out of date, ask for an updated itemized bill or payoff.", "Read every reply: an answered request confirms the balance. Re-send anything that bounced, with what was missing.", "Keep each confirmed balance for the Net Sheet."],
+      output: "A confirmed current balance or payoff for every provider and lien holder, and an updated bill wherever the file was out of date.",
       steps: [
         { go: "mail", w: 40, t: "Every provider and lienholder confirms a current balance or payoff (your request routed and answered)", got: (x) => share(x.c.payees, (p) => verified(x, p)) },
         { go: "mail", w: 40, t: "Get the updated bill or payoff wherever the file is out of date", got: (x) => share(x.outdated, (p) => x.w.got.corrected[p.id]) },
@@ -37,18 +42,24 @@
       ] },
     "plans": { title: "Health Plan and Lien Payoffs", when: "Day 2",
       ask: (c) => `Work the liens on ${name(c)}'s file and show me where we stand.`,
+      todo: ["In the 📁 Case File, open each lien letter and health plan notice, and note the plan type (ERISA, Medicare, Medicaid, private).", "In ✉️ Email, write to each lien holder or plan for its final payoff: the client's full name, the date of loss and the member or claim number.", "Read every reply and note the payoff figure.", "Open the 📊 Net Sheet: enter the settlement, the attorney's fee, the costs, and every lien and balance.", "Press ✓ Check initial sheet and fix anything it flags until the sheet ties out."],
+      output: "A payoff confirmed by each lien holder or plan, and an initial Net Sheet that ties out.",
       steps: [
         { go: "mail", w: 40, t: "Each lienholder or health plan confirms its payoff (your request routed and answered)", got: (x) => share(lienP(x).length ? lienP(x) : provP(x), (p) => verified(x, p)) },
         { go: "sheet", w: 60, t: "Every lien and balance on the Net Sheet, and it ties out", got: (x) => ck(x, "initial") }
       ] },
     "hs5-sim": { title: "Draft and Send the Reduction Requests", when: "Day 2",
       ask: (c) => `Let's bring ${name(c)}'s bills down. Ask for a reduction wherever we can.`,
+      todo: ["From the 📁 Case File and the 📊 Net Sheet, pick the bills you can reduce: provider balances still owed.", "Open the ✍️ Drafting Tool and draft a Reduction Request for each one. File name: MED - Provider's name - Reduction Request (your first name). Fill in the client, the date of loss, what PIP paid, the current balance and the amount you are asking for.", "💾 Save each draft.", "In ✉️ Email, send each one to the provider's billing office. Subject: Billing Reduction Request | LAST NAME, FIRST NAME. Attach the Reduction Request.", "Read each reply: billing must accept the request. If it comes back, fix what was missing and send it again."],
+      output: "A correct Reduction Request for every bill you can reduce, sent and accepted by billing.",
       steps: [
         { go: "drafts", w: 60, t: "Draft each Reduction Request correctly in the Drafting Tool", got: (x) => x.reducible.length ? x.reducible.reduce((a, p) => a + (x.w.drafts.rr[p.id] && x.w.drafts.rr[p.id].file ? Math.max(0, 1 - x.rrIssues(p).length / 4) : 0), 0) / x.reducible.length : null },
         { go: "mail", w: 40, t: "Send each Reduction Request, attached, and billing accepts it (subject line, current balance)", got: (x) => share(x.reducible, (p) => !!x.w.got.answered[p.id]) }
       ] },
     "settlement": { title: "The Settlement Release Round-Trip", when: "Day 3",
       ask: (c) => `${name(c)}'s settlement needs its paperwork. Take care of the release.`,
+      todo: ["In the 📁 Case File, open each Settlement Release Form (BI, UM).", "In ✉️ Email, press ✉️ New email to your trainer with every release attached, each named by its type (Client's Name - Settlement Release Form BI / UM).", "Watch for the reply: the fully executed release comes back attached. Open it and keep it on file."],
+      output: "The fully executed release(s) on file before anything is disbursed.",
       steps: [
         { go: "file", w: 20, t: "Open the Settlement Release Form(s) in the Case File", got: (x) => share(x.c.settlements, (s) => x.w.viewed["release-" + s.type]) },
         { go: "mail", w: 40, t: "Email the Settlement Release(s) to your trainer, all attached", got: (x) => x.w.got.releaseSent ? 1 : 0 },
@@ -56,12 +67,16 @@
       ] },
     "negotiation": { title: "Negotiate the Reductions", when: "Day 4",
       ask: (c) => `Follow up on ${name(c)}'s reduction requests and bring the numbers up to date.`,
+      todo: ["In ✉️ Email, open each provider's answer to your Reduction Request.", "Approved: note the agreed amount. Counter-offer: reply to accept it or counter, with your reason. Rejected: reply asking for their best figure.", "Follow up until every request has an answer.", "In the 📊 Net Sheet, enter each agreed amount, then press ✓ Check final sheet until it ties out."],
+      output: "An answer on every Reduction Request, and a final Net Sheet with the agreed amounts.",
       steps: [
         { go: "mail", w: 50, t: "Get an answer on every Reduction Request (reply to counter-offers)", got: (x) => share(x.reducible, (p) => x.w.got.approved[p.id] != null) },
         { go: "sheet", w: 50, t: "The agreed amounts on the final Net Sheet, and it ties out", got: (x) => ck(x, "final") }
       ] },
     "disbursement": { title: "Closing and Disbursement", when: "Day 5",
       ask: (c) => `Close ${name(c)}'s file so we can disburse.`,
+      todo: ["In the 📊 Net Sheet, finalize every figure (the corrected bills, the payoffs, the agreed reductions) and press ✓ Check final sheet.", "Open the ✍️ Drafting Tool and build the Closing Statement from the final Net Sheet: it must match to the cent. File name: Client's Name - Closing Statement (your name).", "In ✉️ Email, send it to the client. Subject: LAST NAME, FIRST NAME - Closing Statement and Settlement Release Form/s. Attach the Closing Statement and the release form(s).", "Wait for the client's signed Closing Statement to come back, and keep it on file."],
+      output: "A final Net Sheet, a Closing Statement that matches it, sent to the client and signed back.",
       steps: [
         { go: "sheet", w: 30, t: "Finalize the Net Sheet", got: (x) => ck(x, "final") },
         { go: "drafts", w: 30, t: "Draft the Closing Statement: it matches the Net Sheet", got: (x) => x.w.drafts.cs && x.w.drafts.cs.file ? Math.max(0, 1 - x.csIssues().length / 5) : 0 },
@@ -112,16 +127,16 @@
       <section class="jb-order"><div class="jb-mail">
         <div class="jb-mhead"><span class="jb-tag">📨 Work order</span><b>${E(r.j.title)}</b></div>
         <dl><dt>From</dt><dd>${E(F.attorney || "Your attorney")}${F.name ? ` · ${E(F.name)}` : ""}</dd><dt>To</dt><dd>${E(S.isAdmin ? "the trainee" : "You")} · ${E(course().role || "Specialist")}</dd><dt>Re</dt><dd>${E(name(c))} · Case ${E(c.caseNo)}</dd></dl>
-        <p class="jb-ask">${E(r.j.ask(c))}</p>
-        <p class="jb-tools"><button class="btn btn-ghost btn-sm" onclick="goto('caseprofile')">📁 Case Profile</button>${["file", "mail", "drafts", "sheet"].map((k) => `<button class="btn btn-ghost btn-sm" onclick="CSJobs.open('${m.id}','${k}')">${APP[k][0]} ${APP[k][1]} ↗</button>`).join("")}</p>
+        <div class="jb-yc">📂 Your Case</div><p class="jb-ask">${E(r.j.ask(c))}</p>
+        <p class="jb-tools"><button class="btn btn-ghost btn-sm" onclick="goto('caseprofile')">📁 Case Profile</button>${["file", "mail", "drafts", "sheet"].filter((k) => r.j.steps.some((t) => t.go === k)).map((k) => `<button class="btn btn-ghost btn-sm" onclick="CSJobs.open('${m.id}','${k}')">${APP[k][0]} ${APP[k][1]} ↗</button>`).join("")}</p>
       </div></section>
-      <section class="jb-steps">${rv ? `<h3>${E((F.attorney || "Your attorney").split(",")[0])}'s review <small>of your last submission</small></h3><ol>
+      <div class="jb-mid"><section class="jb-todo"><h3>✅ What to do</h3><ol>${(r.j.todo || r.steps.filter((t) => !t.na).map((t) => t.t)).map((t) => `<li>${E(t)}</li>`).join("")}</ol>
+        <p class="jb-where"><b>🧰 Where:</b> ${[...new Set(r.j.steps.map((t) => t.go))].map((k) => `${APP[k][0]} ${APP[k][1]}`).join(" · ")}</p>
+        ${r.j.output ? `<p class="jb-out"><b>🎯 Hand in:</b> ${E(r.j.output)}</p>` : ""}
+        <p class="jb-graded">Graded automatically from your work when you submit; the review appears here.</p></section>
+      ${rv ? `<section class="jb-steps"><h3>${E((F.attorney || "Your attorney").split(",")[0])}'s review <small>of your last submission</small></h3><ol>
         ${rv.steps.map((t) => { const g = t.w ? t.got / t.w : 0; return `<li class="${g >= 1 ? "ok" : g > 0 ? "part" : ""}"><span class="jb-ic">${g >= 1 ? "✓" : g > 0 ? "◐" : "✗"}</span><span class="jb-t">${E(t.t)}</span><b>${t.got}/${t.w}</b></li>`; }).join("")}
-      </ol>` : `<h3>How this works</h3><ul class="jb-how">
-        <li>This is the job, as it lands on your desk. Nobody lists the steps for you: use what the lessons taught you to decide what it needs.</li>
-        <li>Work the case with the tools on the left, the way you will on the job.</li>
-        <li>Submit when you would hand it to the attorney. It is graded automatically from your work, and the review appears here once you submit.</li>
-      </ul>`}</section>
+      </ol></section>` : ""}</div>
       <aside class="jb-score">${rv ? `<div class="jb-ring ${rv.score >= 80 ? "pass" : ""}" style="--p:${rv.score}"><span>${rv.score}<small>/100</small></span></div>
         <p>${rv.score >= 80 ? "✓ Passing." : "Passing is 80: finish the job and submit again."}</p>` : `<div class="jb-ring" style="--p:0"><span>–<small>/100</small></span></div><p>Not submitted yet. Passing is 80.</p>`}
         <button class="btn btn-primary" onclick="CSJobs.submit('${m.id}')">📤 Submit to ${E((F.attorney || "your attorney").split(",")[0])}</button>
@@ -178,6 +193,13 @@
 .jb-score{padding:20px;gap:10px;} .jb-ring{width:150px;height:150px;} .jb-ring span{width:118px;height:118px;font-size:40px;} .jb-ring small{font-size:15px;}
 .jb-score p{font-size:16.5px;font-weight:700;} .jb-note{font-size:14.5px !important;} .jb-score .btn{font-size:17px !important;font-weight:800 !important;}
 .jb-bar{font-size:16.5px;padding:10px 16px;}
+.jb-mid{display:flex;flex-direction:column;gap:14px;min-width:0;}
+.jb-todo{padding:18px 20px;} .jb-todo h3{margin:0 0 10px;color:#1A2238;font-size:23px;font-weight:800;}
+.jb-todo ol{margin:0;padding-left:26px;display:grid;gap:10px;font-size:18px;font-weight:700;line-height:1.45;color:#1e293b;}
+.jb-todo ol li::marker{color:#B45309;font-weight:800;}
+.jb-where,.jb-out{margin:12px 0 0;font-size:16.5px;font-weight:700;color:#1e293b;line-height:1.45;} .jb-where b,.jb-out b{color:#1A2238;}
+.jb-graded{margin:10px 0 0;font-size:14.5px;font-weight:600;color:#475569;}
+.jb-yc{font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#A4501A;margin:0 0 6px;}
 .sa-steps{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
 .sa-steps li{display:flex;gap:8px;align-items:flex-start;font-size:15px;} .sa-steps li i{font-style:normal;font-weight:800;color:#15803D;min-width:18px;}
 `;
