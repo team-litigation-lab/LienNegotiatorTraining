@@ -40,7 +40,7 @@ const ticket = (t) => { const p = b64u(JSON.stringify(t)); return `${p}.${b64u(c
         await p.click(`.jb-tools button[onclick*="'mail'"]`); await p.waitForSelector('.jb-bar');   // the tools open the desk
         assert.doesNotMatch(await p.textContent('.jb-bar'), /\/100|steps/, `${m.id}: no live score in the desk`);
         await p.click('.jb-bar .back-link'); await p.waitForSelector('.jb');
-        await p.click('.jb-score .btn-primary');   // 📤 Submit to the attorney: a run on the record
+        await p.click('.jb-score button[onclick^="CSJobs.submit"]');   // 📤 Submit to the attorney: a run on the record
         await p.waitForFunction((id) => (state.progress.practice[id] || {}).submitted, m.id);
         await p.waitForSelector('.jb-steps ol li');   // then the review, step by step
         assert.ok(await p.locator('.jb-steps ol li').count() >= 2, `${m.id}: the review after submitting`);

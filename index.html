@@ -543,17 +543,19 @@ body::before{opacity:.40;}
 .ag-obj{font-size:26px;margin-bottom:24px;}
 .ag-keys{font-size:23px;row-gap:12px;column-gap:36px;}
 @media (max-width:900px){ .ag{grid-template-columns:1fr;height:auto;} .ag-keys{grid-template-columns:1fr;} }
+.ai-call{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 12px;padding:12px 16px;border-radius:12px;background:#ecfdf5;border:1px solid #6ee7b7;color:#064e3b;font-size:16px;}
+.ai-call .btn{white-space:nowrap;}
 </style>
 <link rel="stylesheet" href="/css/ln-deck.css?v=2026.11.26">
 <link rel="stylesheet" href="/css/lsh-nexus.css?v=2026.12.04b">
 <script src="/js/portal-gate.js?v=2026.11.27-session"></script>
 <script src="/js/lsh-session.js?v=1"></script>   <!-- 🔓 signed in until 8 hours with no activity (before the page reads its tokens) -->
-<script src="/js/ln-course.js?v=2026.12.03nohand"></script>
-<script src="/js/cs-practice.js?v=2026.12.04sa"></script>
+<script src="/js/ln-course.js?v=2026.12.11cw"></script>
+<script src="/js/cs-practice.js?v=2026.12.11cw"></script>
 <script src="/js/hs-practice.js?v=2026.12.03kc"></script>
 <script src="/js/lv-practice.js?v=2026.12.03kc"></script>
 <script src="/js/ln-checks.js?v=2026.12.03kc"></script>
-<script src="/js/ln-desk-cases.js?v=2026.11.12"></script>
+<script src="/js/ln-desk-cases.js?v=2026.12.11cw"></script>
 <style>html.lsh-booting #app{visibility:hidden;}
 /* 🎯 the day's Objectives (the standard in every LSH linear course): the card fills the page, everything centered,
    bigger and bolder type */
@@ -930,6 +932,12 @@ const slidesOf = (t) => t.slides ? ` <span>slides ${esc(t.slides)}</span>` : "";
 // 🎬 a day's videos are linked on its Day card, not played as a step
 const IS_VIDEO = (m) => m.kind === "video" || m.kind === "videos";
 // 🧪 a simulation is in the Practice Lab (its own page), not a step; the Knowledge Check stays in the day
+// 🎧 a module with an AI call (aiCall: the CaseWorX Call Simulator's line): the live call, on the trainee's own file
+function aiCallBar(m){
+  if(!m.aiCall || !window.LNDesk) return "";
+  const c = LNDesk.caseOf(), url = `https://lshcasemanagementtraining-trainingcrm.pages.dev/?calls=1&program=LN&line=${encodeURIComponent(m.aiCall)}`;
+  return `<div class="ai-call"><span>🎧 <b>Then make the live call.</b> In CaseWorX's Call Simulator, pick <b>Reduction Call · … (${esc(c.client.first)} ${esc(c.client.last)})</b>${c.caseworx ? ` (file ${esc(c.caseworx)})` : ""}: the billing office answers and negotiates back, by voice or by typing, and the call is graded.</span><a class="btn btn-primary" href="${url}" target="_blank" rel="noopener">📞 Open the live call ↗</a></div>`;
+}
 const IS_LAB = (m) => m.kind === "practice" && !/knowledge check/i.test(m.title || "");
 function stepMods(d){ const a = d.modules.filter((m) => !IS_VIDEO(m) && !IS_LAB(m)); return a.filter((m) => !IS_CHECK(m)).concat(a.filter(IS_CHECK)); }   // the checks last
 function labMods(d){ return d.modules.filter(IS_LAB); }
@@ -1103,7 +1111,7 @@ function viewPracticeLab(){
   const cards = COURSE.days.flatMap((d) => labMods(d).map((m) => ({ d, m })));
   return `<section class="lab-hub"><p class="eyebrow">Practice Lab</p><h1>${HAS_DESK() ? "The Job, Hands-On: Work Your Case" : "Work the File: Real-World Simulations"}</h1>
     <p class="lab-lead">${HAS_DESK() ? `You're the ${esc(COURSE.role || "Specialist")} on your assigned case. Every activity is a work order from the attorney, done in the real tools: the Case File, Email, the Drafting Tool and the Net Sheet. Providers, lienholders, the client and your trainer answer what you send, and each job is graded automatically from your work.` : `You're the ${esc(COURSE.role || "Specialist")} on John Doe's file. Each simulation hands you the documents as they arrive, then the calls, emails, figures and entries the job asks for. Every day's Practice Lab is open: start any of them at any time, and try again as often as you like.`}</p>
-    <div class="lab-tools">${[["file", "📁", "Case File (CMS)", "Your case's release, bills, lien letters, payoffs and costs"], ["mail", "✉️", "Email Simulator", "Send and receive: providers, lienholders, the client and your trainer answer"], ["drafts", "✍️", "Drafting Tool", "Reduction requests and payoff letters, with a live preview"], ["sheet", "📊", "Net Sheet (Google Sheets)", "The settlement, fee, costs and every balance, checked as you go"]].map(([k, ic, t, n]) => `<button class="lab-tool" onclick="goto('desk');LNDesk.tab('${k}')"><span class="lt-ic">${ic}</span><span><b>${t}</b><small>${n}</small></span><span class="lt-go">Open ↗</span></button>`).join("")}</div>
+    <div class="lab-tools">${[["file", "📁", "Case File", "Your case's release, bills, lien letters, payoffs and costs"], ["mail", "✉️", "Email Simulator", "Send and receive: providers, lienholders, the client and your trainer answer"], ["drafts", "✍️", "Drafting Tool", "Reduction requests and payoff letters, with a live preview"], ["sheet", "📊", "Net Sheet (Google Sheets)", "The settlement, fee, costs and every balance, checked as you go"]].map(([k, ic, t, n]) => `<button class="lab-tool" onclick="goto('desk');LNDesk.tab('${k}')"><span class="lt-ic">${ic}</span><span><b>${t}</b><small>${n}</small></span><span class="lt-go">Open ↗</span></button>`).join("")}</div>
     <div class="lab-grid">${cards.map(({ d, m }) => { const s = labStatus(m), sim = (window.CS_PRACTICE || {})[m.sim] || {}, n = (sim.scenarios || []).reduce((a, x) => a + x.steps.length, 0);
       const jb = JOB(m) ? CSJobs.brief(m) : null;
       return `<div class="card lab-card${jb ? " lab-card-job" : ""}" onclick="goto('lab','${m.id}')">
@@ -1156,6 +1164,19 @@ function jobActivityHtml(m, d, i){
 }
 // ▶ from a Skill Activity slide: the simulation opens on its own page, and ← Back returns to the slide
 function startActivity(id, step){ state.labFrom = { day: state.dayNum, step }; goto("lab", id); }
+// ↩ after an activity is graded: back to the trainee's day where they are, the step after this activity (or further, if
+// they'd already gone past it). A trainer lands on the step after it, and nothing is recorded.
+function continueDay(id){
+  const m = moduleById(id), d = m && (dayByNum(m.day) || COURSE.days.find((x) => x.modules.some((y) => y.id === id)));
+  if(!d) return goto("practice");
+  const steps = stepsOf(d), at = steps.findIndex((s) => s.module && s.module.id === id);
+  const p = dayProg(d), cur = !state.isAdmin && p.step ? Math.min(p.step, steps.length - 1) : 0, next = at >= 0 ? Math.min(at + 1, steps.length - 1) : cur;
+  state.labFrom = null; state.dayNum = d.day;
+  if(at >= 0 && cur <= at){ recordStep(d, Math.max(cur, at), next); state.step = next; } else state.step = cur;
+  goto("player");
+}
+window.continueDay = continueDay;
+window.dayOfModule = (id) => { const m = moduleById(id), d = m && (dayByNum(m.day) || COURSE.days.find((x) => x.modules.some((y) => y.id === id))); return d ? d.day : null; };
 function backToSlide(){ const f = state.labFrom; state.labFrom = null; if(f && dayByNum(f.day)){ state.dayNum = f.day; state.step = f.step; return goto("player"); } goto("practice"); }
 // 🧰 a Practice Lab activity that is the job itself, done in the Lien Desk (js/cs-jobs.js)
 // this course always has the Lien Desk
@@ -1166,8 +1187,8 @@ function viewLab(){
   const m = moduleById(state.labId), d = dayByNum(m.day) || COURSE.days.find((x) => x.modules.some((y) => y.id === m.id)) || {};
   return `<div class="lab-top">${state.labFrom ? `<button class="back-link" onclick="backToSlide()">← Back to the lesson</button>` : `<button class="back-link" onclick="goto('practice')">← Back to the Practice Lab</button>`}
       <span class="lab-day">[ Day ${d.day} Practice Lab ]</span>
-      <button class="btn btn-ghost btn-sm" onclick="goto('day',${d.day})">Return to Day ${d.day}</button></div>
-    ${JOB(m) ? `<div class="stage stage-module lab-stage lab-job"><h2 class="stage-title">🧰 ${esc(CSJobs.brief(m).title)}</h2><div class="stage-body">${CSJobs.html(m)}</div></div>` : `<div class="stage stage-module lab-stage"><h2 class="stage-title">${esc(m.title)}</h2><div class="stage-body">${window.CSPractice ? CSPractice.html(m) : ""}</div></div>`}`;
+      <button class="btn btn-ghost btn-sm" onclick="continueDay('${m.id}')">Return to Day ${d.day}</button></div>
+    ${JOB(m) ? `<div class="stage stage-module lab-stage lab-job"><h2 class="stage-title">🧰 ${esc(CSJobs.brief(m).title)}</h2><div class="stage-body">${aiCallBar(m)}${CSJobs.html(m)}</div></div>` : `<div class="stage stage-module lab-stage"><h2 class="stage-title">${esc(m.title)}</h2><div class="stage-body">${aiCallBar(m)}${window.CSPractice ? CSPractice.html(m) : ""}</div></div>`}`;
 }
 function closeOverlay(){ const o = document.getElementById("overlay"); if(o) o.remove(); }
 function overlay(head, body){
@@ -1332,13 +1353,13 @@ function viewPlayer(){
 // What a module's step shows, by its kind.
 function frameNote(text, page){ return `<p class="frame-note">${esc(text)} ${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">Open in a new tab ↗</a>` : ""}</p>`; }
 function moduleBody(m){
-  if(m.kind === "practice") return CSPractice.html(m);   // 🎯 a practice lab or knowledge check (js/cs-practice.js)
+  if(m.kind === "practice") return aiCallBar(m) + CSPractice.html(m);   // 🎯 a practice lab or knowledge check (js/cs-practice.js)
   if(m.kind === "lab"){
     const c = LNDesk.caseOf(), list = LNDesk.tasks(m.stage), done = list.filter((t) => t.ok).length;
     return `<div class="lab-box"><div class="lab-case"><span class="mono">${esc(c.caseNo)}</span><h3>Your case: ${esc(c.client.first)} ${esc(c.client.last)}</h3><p>DOL ${esc(c.dol)} · ${esc(c.facts)}</p></div>
       ${m.note ? `<p class="lab-note">${esc(m.note)}</p>` : ""}
       <ol class="lab-tasks">${list.map((t) => `<li class="${t.ok ? "ok" : ""}">${t.ok ? "✅" : "⬜"} ${esc(t.t)}</li>`).join("")}</ol>
-      <div class="lab-foot"><span class="mono">${done}/${list.length} done</span><button class="btn btn-primary" onclick="goto('desk')">🗂 Open the Lien Desk →</button></div></div>
+      <div class="lab-foot"><span class="mono">${done}/${list.length} done</span><span>${c.caseworx && window.CSJobs && CSJobs.cwUrl ? `<a class="btn" href="${CSJobs.cwUrl(c)}" target="_blank" rel="noopener">🗂 Your file in CaseWorX ↗</a> ` : ""}<button class="btn btn-primary" onclick="goto('desk')">🗂 Open the Lien Desk →</button></span></div></div>
       ${state.isAdmin ? "" : LNDesk.gradeCard(m.stage, m.stage === "day2" ? "Day 2 score (automated grader)" : "Day 3 score (automated grader)")}`;
   }
   if(m.kind === "deck" || m.kind === "video"){
@@ -1632,8 +1653,8 @@ function render(){
 <script src="/js/ln-viewer.js?v=2026.11.12"></script>
 <script src="/js/ln-deck.js?v=2026.11.26"></script>
 <script src="/js/ln-desk.js?v=2026.12.04g"></script>
-<script src="/js/cs-case-profile.js?v=2026.12.04b"></script>
-<script src="/js/cs-jobs.js?v=2026.12.04bold"></script>
+<script src="/js/cs-case-profile.js?v=2026.12.11cw"></script>
+<script src="/js/cs-jobs.js?v=2026.12.11cw"></script>
 <!-- 📋 Compliance and Platform Utilization Monitoring: 🛡 Admin → a trainee's 📋 Monitoring (days, modules, process questions, last opened, last on the platform) -->
 <script src="/js/ln-compliance-monitor.js?v=2026.11.26"></script>
 <!-- 🟨 lesson cards framed as on the LSH Academy Index: navy along the top fading to gold, on a white card (the same file in every LSH course; the buttons stay as they are) -->

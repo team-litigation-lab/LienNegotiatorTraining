@@ -665,16 +665,18 @@ window.CS_PRACTICE = {
     try{ const v = Function(`"use strict";return (${t});`)(); return typeof v === "number" && isFinite(v) ? Math.round(v * 10000) / 10000 : NaN; }catch(e){ return NaN; }
   }
 
+  // ↩ graded: back to the trainee's day, where they are (index.html: continueDay)
+  function dayBtn(m){ const n = window.dayOfModule ? window.dayOfModule(m.id) : null; return n && window.continueDay ? `<button class="btn btn-primary" type="button" onclick="continueDay('${m.id}')">Continue Day ${n} →</button> ` : ""; }
   function doneHtml(m, sim, r){
     const s = scoreOf(r), prev = saved(m.id), all = steps(sim);
     const per = isCheck(sim) ? "" : `<div class="px-review">${sim.scenarios.map((sc, si) => { const g = all.map((x, i) => [x, r.got[i]]).filter(([x, g]) => x.si === si && g); const e = g.reduce((a, [, x]) => a + x[0], 0), w = g.reduce((a, [, x]) => a + x[1], 0); const p = w ? Math.round(100 * e / w) : 0;
       return `<div class="px-rv ${p >= 80 ? "ok" : "bad"}"><span>${E(sc.title)}</span><b>${p}</b></div>`; }).join("")}</div>`;
     if(isCheck(sim)) return kcSheet(m, `<div class="px-kc-row"><b>${E(kcName(m))}</b><span><span class="px-kc-count">${all.length} of ${all.length} answered</span><span class="px-pill px-pill-done">Submitted</span></span></div>
       <div class="px-done"><h3>Score: ${s}/100</h3><p>${s >= 80 ? "Well done: you know today's lessons." : "Go back over the feedback, then try again: aim for 80 or more."}${prev ? ` Your best: <b>${prev.best}</b> (${prev.runs} run${prev.runs === 1 ? "" : "s"}).` : ""}</p>
-      <button class="btn btn-ghost" type="button" onclick="CSPractice.reset('${m.id}')">↻ Try again</button></div>`);
+      ${dayBtn(m)}<button class="btn btn-ghost" type="button" onclick="CSPractice.reset('${m.id}')">↻ Try again</button></div>`);
     return `<div class="px-card px-done"><h3>${icon(sim)} ${E(sim.title)}: ${s}/100</h3>${per}
       <p>${s >= 80 ? (isCheck(sim) ? "Well done: you know today's lessons." : "Well done: you worked the file the way the job needs it.") : "Go back over the feedback, then try again: aim for 80 or more."}${prev ? ` Your best: <b>${prev.best}</b> (${prev.runs} run${prev.runs === 1 ? "" : "s"}).` : ""}</p>
-      <button class="btn btn-ghost" type="button" onclick="CSPractice.reset('${m.id}')">↻ Try again</button></div>`;
+      ${dayBtn(m)}<button class="btn btn-ghost" type="button" onclick="CSPractice.reset('${m.id}')">↻ Try again</button></div>`;
   }
 
   // 📐 One screen: on a laptop or larger the step fits the stage without scrolling; its type steps down until it does.
