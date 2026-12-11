@@ -8,7 +8,7 @@
   const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const st = () => window.state || {};
   const course = () => (typeof COURSE !== "undefined" ? COURSE : window.COURSE) || {};
-  const APP = { file: ["📁", "Case File (CMS)"], mail: ["✉️", "Email"], drafts: ["✍️", "Drafting Tool"], sheet: ["📊", "Net Sheet"] };
+  const APP = { file: ["📁", "Case File"], mail: ["✉️", "Email"], drafts: ["✍️", "Drafting Tool"], sheet: ["📊", "Net Sheet"] };
   // a share of the items done; with nothing to do on this case, the step doesn't apply (null) and drops out of the score
   const share = (list, f) => list.length ? list.reduce((a, x) => a + (f(x) ? 1 : 0), 0) / list.length : null;
   const verified = (x, p) => !!((x.w.got.verified || {})[p.id] || x.w.got.corrected[p.id]);
@@ -19,6 +19,19 @@
   const lienP = (x) => x.c.payees.filter((p) => p.lien);
   const provP = (x) => x.c.payees.filter((p) => !p.lien);
 
+  // 🗂 CaseWorX (the firm's CMS): the same client has a file in the CaseWorX Training Library (c.caseworx, MC-61 …).
+  // Each activity ends by updating that file. CaseWorX runs on its own site, so this part is the trainer's to check, not auto-graded.
+  const CW = "https://lshcasemanagementtraining-trainingcrm.pages.dev/";
+  const cwUrl = (c) => c && c.caseworx ? `${CW}?mock=${encodeURIComponent(c.caseworx)}&program=ln&from=ln` : "";
+  const CMS = {
+    "lv1-sim": ["Open the client's file in 🗂 CaseWorX and check the Liens tab against the lien holders you found: add any that are missing.", "Add a Case Note listing who you e-mailed for lien verification today."],
+    lv: ["In 🗂 CaseWorX, open the Liens tab and update each lien's amount to the confirmed balance, with its status (Confirmed or Final lien received).", "Add a Case Note with each confirmed balance and the date it was confirmed."],
+    plans: ["In 🗂 CaseWorX, update each plan's lien on the Liens tab: the payoff amount, the plan type, and its status (Confirmed or Final lien received).", "Add a Case Note with each payoff figure and who confirmed it."],
+    "hs5-sim": ["In 🗂 CaseWorX, set each lien or bill you asked to reduce to Reduction requested on the Liens tab.", "Save each Reduction Request in the Doc Hub, and add a Case Note with the date each one was sent."],
+    settlement: ["In 🗂 CaseWorX, file each fully executed Settlement Release in the Doc Hub.", "Add a Case Note that the releases are executed, and update the Settlement tab with each settlement amount."],
+    negotiation: ["In 🗂 CaseWorX, set each lien or bill to Negotiated (or Waived) on the Liens tab, with the final agreed amount.", "Add a Case Note with each provider's answer and the agreed figure."],
+    disbursement: ["In 🗂 CaseWorX, check the Settlement tab against your final Net Sheet: the gross, the fee, the costs, each payoff and the client's net.", "File the Closing Statement in the Doc Hub, and add a Case Note that it was sent to the client for signature."]
+  };
   // Each step: what to do, where (the desk tab), its weight, and got(x) → 0..1 from the trainee's own work.
   const JOBS = {
     "lv1-sim": { title: "Lien Verification Email Sim: Identify and E-mail the Lien Holders", when: "Day 1",
@@ -93,7 +106,7 @@
     const steps = j.steps.map((s) => { let v = 0; try{ v = s.got(x); }catch(e){} const na = v === null, g = na ? 1 : Math.max(0, Math.min(1, Number(v) || 0)); return Object.assign({}, s, { g, na, pts: na ? 0 : Math.round(s.w * g) }); });
     const live = steps.filter((s) => !s.na), tot = live.reduce((a, s) => a + s.w, 0);
     const score = tot ? Math.round(live.reduce((a, s) => a + s.w * s.g, 0) * 100 / tot) : 0;
-    return { j, x, steps, score };
+    return { j, x, steps, score, key: m.sim };
   }
   const stepsRec = (r) => r.steps.filter((s) => !s.na).map((s) => ({ t: s.t, w: s.w, got: Math.round(s.w * s.g * 10) / 10 }));
   // ⚙️ the autograder: each job's score, kept as the trainee's practice record (best and latest) whenever the work changes
@@ -128,10 +141,11 @@
         <div class="jb-mhead"><span class="jb-tag">📨 Work order</span><b>${E(r.j.title)}</b></div>
         <dl><dt>From</dt><dd>${E(F.attorney || "Your attorney")}${F.name ? ` · ${E(F.name)}` : ""}</dd><dt>To</dt><dd>${E(S.isAdmin ? "the trainee" : "You")} · ${E(course().role || "Specialist")}</dd><dt>Re</dt><dd>${E(name(c))} · Case ${E(c.caseNo)}</dd></dl>
         <div class="jb-yc">📂 Your Case</div><p class="jb-ask">${E(r.j.ask(c))}</p>
-        <p class="jb-tools"><button class="btn btn-ghost btn-sm" onclick="goto('caseprofile')">📁 Case Profile</button>${["file", "mail", "drafts", "sheet"].filter((k) => r.j.steps.some((t) => t.go === k)).map((k) => `<button class="btn btn-ghost btn-sm" onclick="CSJobs.open('${m.id}','${k}')">${APP[k][0]} ${APP[k][1]} ↗</button>`).join("")}</p>
+        <p class="jb-tools"><button class="btn btn-ghost btn-sm" onclick="goto('caseprofile')">📁 Case Profile</button>${cwUrl(c) ? `<a class="btn btn-ghost btn-sm" href="${cwUrl(c)}" target="_blank" rel="noopener">🗂 CaseWorX ↗</a>` : ""}${["file", "mail", "drafts", "sheet"].filter((k) => r.j.steps.some((t) => t.go === k)).map((k) => `<button class="btn btn-ghost btn-sm" onclick="CSJobs.open('${m.id}','${k}')">${APP[k][0]} ${APP[k][1]} ↗</button>`).join("")}</p>
       </div></section>
       <div class="jb-mid"><section class="jb-todo"><h3>✅ What to do</h3><ol>${(r.j.todo || r.steps.filter((t) => !t.na).map((t) => t.t)).map((t) => `<li>${E(t)}</li>`).join("")}</ol>
         <p class="jb-where"><b>🧰 Where:</b> ${[...new Set(r.j.steps.map((t) => t.go))].map((k) => `${APP[k][0]} ${APP[k][1]}`).join(" · ")}</p>
+        ${CMS[r.key] && cwUrl(c) ? `<div class="jb-cms"><h4>🗂 Then, in CaseWorX <small>file ${E(c.caseworx)}</small></h4><ol>${CMS[r.key].map((t) => `<li>${E(t)}</li>`).join("")}</ol></div>` : ""}
         ${r.j.output ? `<p class="jb-out"><b>🎯 Hand in:</b> ${E(r.j.output)}</p>` : ""}
         <p class="jb-graded">Graded automatically from your work when you submit; the review appears here.</p></section>
       ${rv ? `<section class="jb-steps"><h3>${E((F.attorney || "Your attorney").split(",")[0])}'s review <small>of your last submission</small></h3><ol>
@@ -139,7 +153,7 @@
       </ol></section>` : ""}</div>
       <aside class="jb-score">${rv ? `<div class="jb-ring ${rv.score >= 80 ? "pass" : ""}" style="--p:${rv.score}"><span>${rv.score}<small>/100</small></span></div>
         <p>${rv.score >= 80 ? "✓ Passing." : "Passing is 80: finish the job and submit again."}</p>` : `<div class="jb-ring" style="--p:0"><span>–<small>/100</small></span></div><p>Not submitted yet. Passing is 80.</p>`}
-        <button class="btn btn-primary" onclick="CSJobs.submit('${m.id}')">📤 Submit to ${E((F.attorney || "your attorney").split(",")[0])}</button>
+        <button class="btn ${rv ? "btn-ghost" : "btn-primary"}" onclick="CSJobs.submit('${m.id}')">📤 ${rv ? "Submit again" : `Submit to ${E((F.attorney || "your attorney").split(",")[0])}`}</button>${rv && window.continueDay ? ` <button class="btn btn-primary" onclick="continueDay('${m.id}')">Continue Day ${window.dayOfModule(m.id) || ""} →</button>` : ""}
         ${p && p.submitted ? `<p class="jb-best">Best ${p.best}/100 · submitted ${p.runs}×</p>` : ""}
         <p class="jb-note">This is your own case: the work you do here counts in the Lien Desk too.</p></aside>
     </div>`;
@@ -198,11 +212,12 @@
 .jb-todo ol{margin:0;padding-left:26px;display:grid;gap:10px;font-size:18px;font-weight:700;line-height:1.45;color:#1e293b;}
 .jb-todo ol li::marker{color:#B45309;font-weight:800;}
 .jb-where,.jb-out{margin:12px 0 0;font-size:16.5px;font-weight:700;color:#1e293b;line-height:1.45;} .jb-where b,.jb-out b{color:#1A2238;}
+.jb-cms{margin-top:14px;padding:12px 16px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px;} .jb-cms h4{margin:0 0 8px;color:#1e3a8a;font-size:18px;font-weight:800;} .jb-cms h4 small{font-weight:600;color:#475569;margin-left:6px;} .jb-cms ol{margin:0;padding-left:22px;font-size:16px;line-height:1.45;}
 .jb-graded{margin:10px 0 0;font-size:14.5px;font-weight:600;color:#475569;}
 .jb-yc{font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#A4501A;margin:0 0 6px;}
 .sa-steps{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
 .sa-steps li{display:flex;gap:8px;align-items:flex-start;font-size:15px;} .sa-steps li i{font-style:normal;font-weight:800;color:#15803D;min-width:18px;}
 `;
   if(typeof document !== "undefined" && document.head){ const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); }
-  window.CSJobs = { JOBS, has: (m) => !!jobOf(m), result, score: (m) => { const r = result(m); return r ? r.score : 0; }, sync, html, brief, bar, open, back, submit };
+  window.CSJobs = { JOBS, CMS, cwUrl, has: (m) => !!jobOf(m), result, score: (m) => { const r = result(m); return r ? r.score : 0; }, sync, html, brief, bar, open, back, submit };
 })();

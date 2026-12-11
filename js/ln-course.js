@@ -66,7 +66,7 @@ window.LN_COURSE = {
         { id: "d1-video", kind: "video", title: "The Lien Negotiator Role, Pt. 1",
           link: "https://drive.google.com/file/d/1rmdqifC5m_3c9FYDZkrzsUampVKmUMaY/view" },
         { id: "d1-liens-lab", kind: "practice", sim: "lv1-sim", title: "Lien Verification Email Sim", label: "LV Email Sim", note: "Open John Doe's settled file, identify every lien holder, and e-mail each one for a lien balance verification." },
-        { id: "d1-reduction-lab", kind: "practice", sim: "negotiation", title: "Simulation: Reduction Call with a Provider", label: "Simulation", note: "Work out the figures first, then take the call with a provider's billing office." },
+        { id: "d1-reduction-lab", kind: "practice", sim: "negotiation", aiCall: "Reduction Negotiation Calls", title: "Simulation: Reduction Call with a Provider", label: "Simulation", note: "Work out the figures first, then take the call with a provider's billing office." },
         { id: "d1-check", kind: "practice", sim: "ln1-check", title: "Knowledge Check", label: "Knowledge Check", note: "Questions on today's lesson, scored out of 100, with feedback on every answer." }
       ]
     },
