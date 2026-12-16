@@ -89,7 +89,8 @@ const nextStep = async (pg) => {
     await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
   }
   await p.click('.nav button:has-text("Lien Desk")'); await p.waitForSelector('.ld-head');
-  for (const t of ['Tasks', 'Case File', 'Email', 'Net Sheet', 'Drafts']) { await p.click(`.ld-tabs button:has-text("${t}")`); await check(`Lien Desk ${t}`); }
+  for (const t of ['Tasks', 'Case File', 'Email', 'Net Sheet']) { await p.click(`.ld-tabs button:has-text("${t}")`); await check(`Lien Desk ${t}`); }
+  await p.click('.ld-tabs button:has-text("Email")'); await p.click('.ld-box button:has-text("Drafts")'); await check('Lien Desk Email › Drafts');
   await browser.close();
   if (fail.length) { console.error(fail.slice(0, 60).join('\n') + (fail.length > 60 ? `\n… and ${fail.length - 60} more` : '')); process.exit(1); }
   console.log('OK: every text clears WCAG AA contrast.');
