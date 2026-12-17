@@ -608,6 +608,9 @@ body::before{opacity:.40;}
 .lab-status.st-done{background:#E3F3EA;color:#0E5A3A;} .lab-status.st-inprogress{background:#FFF3E3;color:#8A5410;}
 .lab-open{align-self:stretch;}
 .lab-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px;}
+.lab-backbar{display:flex;justify-content:flex-start;align-items:center;padding:10px 0 0;}
+.lab-backbar .back-link{border:1.5px solid var(--navy);border-radius:999px;padding:6px 16px;background:#fff;color:var(--navy);font-weight:800;font-size:14px;cursor:pointer;}
+.lab-backbar .back-link:hover{background:var(--navy);color:#fff;}
 .lab-top .back-link{background:none;border:0;color:var(--navy);font-weight:800;font-size:15px;cursor:pointer;padding:4px 0;}
 .lab-day{font-family:var(--font-mono, ui-monospace, monospace);font-weight:800;color:#B22234;font-size:14px;}
 main.main-lab{max-width:1600px;margin:0 auto;padding:12px 20px 10px;}
@@ -1190,6 +1193,18 @@ function continueDay(id){
 }
 window.continueDay = continueDay;
 window.dayOfModule = (id) => { const m = moduleById(id), d = m && (dayByNum(m.day) || COURSE.days.find((x) => x.modules.some((y) => y.id === id))); return d ? d.day : null; };
+// ← Back to Progress (the bar under a Practice Lab activity): one way back to the trainee's place in the day. A finished
+// activity moves the day on past it (continueDay); otherwise back to the slide it was opened from, or the day where they are.
+function labBack(id){
+  const m = moduleById(id), d = m && (dayByNum(m.day) || COURSE.days.find((x) => x.modules.some((y) => y.id === id)));
+  if(!d) return goto("practice");
+  if(labStatus(Object.assign({ day: d.day }, m)).cls === "st-done") return continueDay(id);
+  if(state.labFrom) return backToSlide();
+  const p = dayProg(d), steps = stepsOf(d);
+  state.dayNum = d.day; state.step = !state.isAdmin && p.step ? Math.min(p.step, steps.length - 1) : 0;
+  goto("player");
+}
+window.labBack = labBack;
 function backToSlide(){ const f = state.labFrom; state.labFrom = null; if(f && dayByNum(f.day)){ state.dayNum = f.day; state.step = f.step; return goto("player"); } goto("practice"); }
 // 🧰 a Practice Lab activity that is the job itself, done in the Lien Desk (js/cs-jobs.js)
 // this course always has the Lien Desk
@@ -1198,10 +1213,11 @@ const JOB = (m) => HAS_DESK() && window.CSJobs && CSJobs.has(m);
 function viewLab(){
   if(window.CSJobs) CSJobs.sync();
   const m = moduleById(state.labId), d = dayByNum(m.day) || COURSE.days.find((x) => x.modules.some((y) => y.id === m.id)) || {};
-  return `<div class="lab-top">${state.labFrom ? `<button class="back-link" onclick="backToSlide()">← Back to the lesson</button>` : `<button class="back-link" onclick="goto('practice')">← Back to the Practice Lab</button>`}
+  return `<div class="lab-top">
       <span class="lab-day">[ Day ${d.day} Practice Lab ]</span>
-      <button class="btn btn-ghost btn-sm" onclick="continueDay('${m.id}')">Return to Day ${d.day}</button></div>
-    ${JOB(m) ? `<div class="stage stage-module lab-stage lab-job"><h2 class="stage-title">🧰 ${esc(CSJobs.brief(m).title)}</h2><div class="stage-body">${aiCallBar(m)}${CSJobs.html(m)}</div></div>` : `<div class="stage stage-module lab-stage"><h2 class="stage-title">${esc(m.title)}</h2><div class="stage-body">${aiCallBar(m)}${window.CSPractice ? CSPractice.html(m) : ""}</div></div>`}`;
+</div>
+    ${JOB(m) ? `<div class="stage stage-module lab-stage lab-job"><h2 class="stage-title">🧰 ${esc(CSJobs.brief(m).title)}</h2><div class="stage-body">${aiCallBar(m)}${CSJobs.html(m)}</div></div>` : `<div class="stage stage-module lab-stage"><h2 class="stage-title">${esc(m.title)}</h2><div class="stage-body">${aiCallBar(m)}${window.CSPractice ? CSPractice.html(m) : ""}</div></div>`}
+    <div class="lab-backbar"><button type="button" class="back-link" onclick="labBack('${m.id}')" title="Back to your place in Day ${d.day}">← Back to Progress</button></div>`;
 }
 function closeOverlay(){ const o = document.getElementById("overlay"); if(o) o.remove(); }
 function overlay(head, body){
