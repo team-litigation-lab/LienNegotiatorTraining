@@ -37,9 +37,14 @@ const ticket = (t) => { const p = b64u(JSON.stringify(t)); return `${p}.${b64u(c
         assert.equal(await p.locator('.jb-steps').count(), 0, `${m.id}: no review before submitting`);
         assert.match(await p.textContent('.jb-ask'), /\w/, `${m.id}: the attorney's ask`);
         assert.match(await p.textContent('.jb-score'), /Not submitted yet/);
-        await p.click(`.jb-tools button[onclick*="'mail'"]`); await p.waitForSelector('.jb-bar');   // the tools open the desk
-        assert.doesNotMatch(await p.textContent('.jb-bar'), /\/100|steps/, `${m.id}: no live score in the desk`);
-        await p.click('.jb-bar .back-link'); await p.waitForSelector('.jb');
+        // 🪟 the tools pop up in their own window beside the work order
+        const [pop] = await Promise.all([p.context().waitForEvent('page'), p.click(`.jb-tools button[onclick*="'mail'"], .jb-tools button[onclick*="'drafts'"]`)]);
+        await pop.waitForSelector('.pop-head', { timeout: 20000 });
+        await pop.waitForSelector('.ld-tabs');
+        assert.equal(await pop.locator('.topbar').count(), 0, `${m.id}: the pop-up has no top bar`);
+        assert.doesNotMatch(await pop.textContent('.pop-head'), /\/100|steps/, `${m.id}: no live score in the tools`);
+        await pop.close();
+        assert.ok(await p.locator('.jb').count(), `${m.id}: the work order stays open`);
         await p.click('.jb-score button[onclick^="CSJobs.submit"]');   // 📤 Submit to the attorney: a run on the record
         await p.waitForFunction((id) => (state.progress.practice[id] || {}).submitted, m.id);
         await p.waitForSelector('.jb-steps ol li');   // then the review, step by step

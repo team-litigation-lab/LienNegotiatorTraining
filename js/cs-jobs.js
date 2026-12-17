@@ -8,7 +8,7 @@
   const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const st = () => window.state || {};
   const course = () => (typeof COURSE !== "undefined" ? COURSE : window.COURSE) || {};
-  const APP = { file: ["📁", "Case File"], mail: ["✉️", "Email"], drafts: ["✍️", "Drafting Tool"], sheet: ["📊", "Net Sheet"] };
+  const APP = { file: ["📁", "Case File"], mail: ["✉️", "Email"], drafts: ["✉️", "Email › ✍️ Drafts"], sheet: ["📊", "Net Sheet"] };
   // a share of the items done; with nothing to do on this case, the step doesn't apply (null) and drops out of the score
   const share = (list, f) => list.length ? list.reduce((a, x) => a + (f(x) ? 1 : 0), 0) / list.length : null;
   const verified = (x, p) => !!((x.w.got.verified || {})[p.id] || x.w.got.corrected[p.id]);
@@ -23,8 +23,12 @@
   // Each activity ends by updating that file. CaseWorX runs on its own site, so this part is the trainer's to check, not auto-graded.
   const CW = "https://lshcasemanagementtraining-trainingcrm.pages.dev/";
   const cwUrl = (c) => c && c.caseworx ? `${CW}?mock=${encodeURIComponent(c.caseworx)}&program=ln&from=ln` : "";
+  // a job with cwSearch: the client's file is already in CaseWorX, so the trainee searches for it there (no direct link),
+  // reads it there, and the course's own Case Profile and Case File stay out of the tools
+  const cwHome = `${CW}?program=ln&from=ln`;
+  const cwFor = (j, c) => (j.cwSearch ? (c && c.caseworx ? cwHome : "") : cwUrl(c));
   const CMS = {
-    "lv1-sim": ["Open the client's file in 🗂 CaseWorX and check the Liens tab against the lien holders you found: add any that are missing.", "Add a Case Note listing who you e-mailed for lien verification today."],
+    "lv1-sim": ["Add a Case Note listing who you contacted for lien verification today, and how (e-mail or call)."],
     lv: ["In 🗂 CaseWorX, open the Liens tab and update each lien's amount to the confirmed balance, with its status (Confirmed or Final lien received).", "Add a Case Note with each confirmed balance and the date it was confirmed."],
     plans: ["In 🗂 CaseWorX, update each plan's lien on the Liens tab: the payoff amount, the plan type, and its status (Confirmed or Final lien received).", "Add a Case Note with each payoff figure and who confirmed it."],
     "hs5-sim": ["In 🗂 CaseWorX, set each lien or bill you asked to reduce to Reduction requested on the Liens tab.", "Save each Reduction Request in the Doc Hub, and add a Case Note with the date each one was sent."],
@@ -34,15 +38,14 @@
   };
   // Each step: what to do, where (the desk tab), its weight, and got(x) → 0..1 from the trainee's own work.
   const JOBS = {
-    "lv1-sim": { title: "Lien Verification Email Sim: Identify and E-mail the Lien Holders", when: "Day 1",
+    "lv1-sim": { title: "Lien Verification Email Sim: Identify and E-mail the Lien Holders", when: "Day 1", cwSearch: true,
       ask: (c) => `${name(c)}'s case has settled. Get to know the file, find everyone who holds a lien or is owed a balance on it, and reach out to each of them.`,
-      // Day 1 is the Case File and the Email only: no Net Sheet or drafting yet
-      todo: ["Open the 📁 Case File and get to know the case: the client, the date of loss and how it settled.", "Open every Settlement Release Form (BI, UM) and note the settlement amount.", "Open and read every document on file: the itemized bills, the ledgers, the PIP log and each lien letter.", "From those documents, list every provider and every lien holder on the file: who billed, who sent a lien letter, who paid (PIP, the health plan, Medicare or Medicaid).", "In ✉️ Email, press ✉️ New email and write to each one. Subject: Client's name - Lien holder - Request for Lien Verification. Put the client's full name and date of loss in every e-mail.", "Read each reply. If one comes back unable to locate the account, add what was missing and send it again."],
-      output: "Every release and document read, and every provider and lien holder on the file reached in writing.",
+      // Day 1: the file is already in CaseWorX. The trainee searches for it there, reads it, and verifies each lien by e-mail (or a call)
+      todo: [(c) => `In 🗂 CaseWorX, search for your assigned file: ${name(c)}${c.caseworx ? ` (file ${c.caseworx})` : ""}, and open it. It is already set up: there is nothing to upload.`, "Get to know the case: the client, the date of loss and how it settled.", "In the Doc Hub, read every document on file: the settlement releases, the itemized bills, the ledgers, the PIP log and each lien letter. Check the Liens tab.", "From those documents, list every provider and every lien holder on the file: who billed, who sent a lien letter, who paid (PIP, the health plan, Medicare or Medicaid).", "Verify each one. In ✉️ Email, press ✉️ New email and write to each one (or call them). Subject: Client's name - Lien holder - Request for Lien Verification. Put the client's full name and date of loss in every e-mail.", "Read each reply. If one comes back unable to locate the account, add what was missing and send it again."],
+      output: "Every provider and lien holder on the file found in CaseWorX and contacted to verify what is owed.",
       steps: [
-        { go: "file", w: 30, t: "Open every Settlement Release Form in the Case File", got: (x) => share(x.c.settlements, (s) => x.w.viewed["release-" + s.type]) },
-        { go: "file", w: 30, t: "Read every bill, ledger, PIP log and lien letter on file", got: (x) => share(fileDocs(x), (d) => x.w.viewed[d.id]) },
-        { go: "mail", w: 40, t: "Identify every lien holder and provider, and e-mail each one (the client's full name and DOL in every e-mail)", got: (x) => share(x.c.payees, (p) => verified(x, p) || (out(x).some((m) => m.to === p.email) && !(x.w.mail || []).some((m) => m.dir === "in" && m.fromEmail === p.email && x.refusal.test(m.body || "")))) }
+        { go: "mail", w: 70, t: "Identify every lien holder and provider, and e-mail each one (the client's full name and DOL in every e-mail)", got: (x) => share(x.c.payees, (p) => verified(x, p) || (out(x).some((m) => m.to === p.email) && !(x.w.mail || []).some((m) => m.dir === "in" && m.fromEmail === p.email && x.refusal.test(m.body || "")))) },
+        { go: "mail", w: 30, t: "Every e-mail routes the first time (subject line, client's full name and DOL)", got: (x) => { const n = out(x).length, r = (x.w.mail || []).filter((m) => m.dir === "in" && x.refusal.test(m.body || "")).length; return n ? Math.max(0, 1 - r / 5) : 0; } }
       ] },
     "lv": { title: "Balance Verification (LV) Requests", when: "Day 1",
       ask: (c) => `Before we can close ${name(c)}'s file I need to know exactly what is owed. Verify every balance on the file.`,
@@ -114,13 +117,30 @@
     const S = st(); if(!S.progress || S.isAdmin || !window.LNDesk) return;
     S.progress.practice = S.progress.practice || {};
     let changed = false;
-    mods().forEach((m) => { const r = result(m); if(!r) return; const p = S.progress.practice[m.id];
+    mods().forEach((m) => { const r0 = result(m); if(!r0) return; const p = S.progress.practice[m.id];
+      // once the AI has reviewed the writing, the grade is 80% the work (live) and 20% that writing score
+      const ai = p && p.review && p.review.ai && Number.isFinite(p.review.ai.score) ? p.review.ai.score : null;
+      const r = ai == null ? r0 : Object.assign({}, r0, { score: Math.round(r0.score * (1 - AI_W) + ai * AI_W) });
       if(!p && r.score === 0) return;
       if(!p || p.last !== r.score || (p.best || 0) < r.score){ S.progress.practice[m.id] = Object.assign({}, p || {}, { best: Math.max((p && p.best) || 0, r.score), last: r.score, runs: (p && p.runs) || 1, at: new Date().toISOString(), sim: m.sim, job: true, title: r.j.title, steps: stepsRec(r) }); changed = true; }
       else if(!p.steps || JSON.stringify(p.steps) !== JSON.stringify(stepsRec(r))){ p.steps = stepsRec(r); p.title = r.j.title; changed = true; } });
     if(changed && typeof window.saveProgress === "function") window.saveProgress();
   }
-  function open(id, go){ const S = st(); S.jobFrom = id; if(typeof window.goto === "function") window.goto("desk"); if(go) window.LNDesk.tab(go); }
+  // 🪟 a tool opens in its own window beside the worksheet (the right part of the screen), so the trainee works side by side;
+  // if the browser blocks pop-ups, it opens in this window as before
+  function popup(url, name){
+    const sw = (window.screen && screen.availWidth) || 1440, sh = (window.screen && screen.availHeight) || 900, w = Math.max(720, Math.round(sw * 0.56));
+    const win = window.open(url, name, `popup=yes,width=${w},height=${sh},left=${Math.max(0, sw - w)},top=0,resizable=yes,scrollbars=yes`);
+    if(win){ try{ win.focus(); }catch(e){} return true; } return false;
+  }
+  function open(id, go){
+    const q = go === "profile" ? `?pop=caseprofile&job=${encodeURIComponent(id)}` : `?pop=desk&tab=${encodeURIComponent(go || "")}&job=${encodeURIComponent(id)}`;
+    if(popup("/" + q, "ln-tool-" + (go || "desk"))) return;
+    const S = st(); S.jobFrom = id;
+    if(go === "profile"){ window.goto("caseprofile"); return; }
+    if(typeof window.goto === "function") window.goto("desk"); if(go) window.LNDesk.tab(go);
+  }
+  function openCw(url){ if(!popup(url, "ln-tool-caseworx")) window.open(url, "_blank", "noopener"); }
   function back(){ const S = st(), id = S.jobFrom; S.jobFrom = null; if(id) window.goto("lab", id); else window.goto("practice"); }
   function submit(id){
     const m = (course().days || []).flatMap((d) => d.modules).find((x) => x.id === id), r = result(m), S = st(); if(!r) return;
@@ -129,8 +149,45 @@
     const p = S.progress.practice[id] || {};
     S.progress.practice[id] = { best: Math.max(p.best || 0, r.score), last: r.score, runs: (p.runs || 0) + 1, at: new Date().toISOString(), sim: m.sim, job: true, submitted: true, title: r.j.title, steps: stepsRec(r), review: { score: r.score, steps: stepsRec(r), at: new Date().toISOString() } };
     if(typeof window.saveProgress === "function") window.saveProgress();
+    aiReview(m, r, p.best || 0);
     window.toast(r.score >= 80 ? `✅ Submitted to ${(window.LN_FIRM || {}).attorney || "your attorney"}: ${r.score}/100.` : `Submitted: ${r.score}/100. Passing is 80: read the review, finish the job and submit again.`);
     if(window.render) window.render();
+  }
+  // ✍️ the AI writing review: the trainee's e-mails for this job, read against a rubric by the Portal's shared AI gateway
+  // (worker.js /api/ai-review). The grade becomes 80% the work (the rules above) and 20% the writing. Without AI (not
+  // switched on, busy or offline) the job keeps its rule-based grade and says so.
+  const AI_W = 0.2;
+  function pieces(r){
+    const out = (r.x.w.mail || []).filter((x) => x.dir === "out").slice(-6);
+    return out.map((x, i) => ({ label: `E-mail ${i + 1} · to ${x.to || "?"} · ${x.subject || "(no subject)"}`,
+      text: `To: ${x.to || ""}\nSubject: ${x.subject || ""}\n${(x.att || []).length ? "Attached: " + x.att.map((a) => a.name).join(", ") + "\n" : ""}\n${x.body || ""}` }));
+  }
+  async function aiReview(m, r, prevBest){
+    const S = st(), id = m.id, ps = pieces(r), rec = () => (S.progress.practice || {})[id];
+    if(!ps.length || typeof window.api !== "function") return;
+    const c = r.x.c;
+    rec().review.ai = { pending: true }; if(window.render) window.render();
+    let ai = null, err = "";
+    try{ ai = await window.api("/api/ai-review", { sim: m.sim, title: r.j.title, ask: r.j.ask(c), pieces: ps,
+      facts: `Client ${name(c)}, date of loss ${c.dol}, case ${c.caseNo}. Lien holders and providers: ${c.payees.map((p) => p.name).join("; ")}.` }); }
+    catch(e){ err = /not switched on/i.test(e.message) ? "off" : (e.message || "unavailable"); }
+    const p = rec(); if(!p || !p.review) return;
+    if(ai && Number.isFinite(ai.score)){
+      const total = Math.round(r.score * (1 - AI_W) + ai.score * AI_W);
+      p.review.ai = { score: ai.score, summary: ai.summary || "", items: ai.items || [], at: new Date().toISOString() };
+      p.review.work = r.score; p.review.score = total; p.last = total; p.best = Math.max(prevBest, total);
+    } else p.review.ai = { error: err || "unavailable" };
+    if(typeof window.saveProgress === "function") window.saveProgress();
+    if(window.render) window.render();
+  }
+  function aiHtml(rv){
+    const a = rv && rv.ai; if(!a) return "";
+    if(a.pending) return `<section class="jb-ai"><h3>✍️ Writing review <small>AI</small></h3><p class="jb-ai-n">Reading your e-mails…</p></section>`;
+    if(a.error) return a.error === "off" ? "" : `<section class="jb-ai"><h3>✍️ Writing review <small>AI</small></h3><p class="jb-ai-n">The AI review couldn't run this time (${E(a.error)}). Your grade is the work alone; submit again to retry.</p></section>`;
+    return `<section class="jb-ai"><h3>✍️ Writing review <small>AI · ${a.score}/100 · counts ${Math.round(AI_W * 100)}% of the grade</small></h3>
+      ${a.summary ? `<p class="jb-ai-s">${E(a.summary)}</p>` : ""}
+      <ol>${(a.items || []).map((x) => `<li><b>${E(x.label)}</b> <span class="mono">${x.score}/100</span>${x.good ? `<br>✓ ${E(x.good)}` : ""}${x.fix ? `<br>✎ ${E(x.fix)}` : ""}</li>`).join("")}</ol>
+      ${rv.work != null ? `<p class="jb-ai-n">Your grade: the work ${rv.work}/100 (80%) + the writing ${a.score}/100 (20%) = <b>${rv.score}/100</b>.</p>` : ""}</section>`;
   }
   function html(m){
     const r = result(m); if(!r) return "";
@@ -141,16 +198,17 @@
         <div class="jb-mhead"><span class="jb-tag">📨 Work order</span><b>${E(r.j.title)}</b></div>
         <dl><dt>From</dt><dd>${E(F.attorney || "Your attorney")}${F.name ? ` · ${E(F.name)}` : ""}</dd><dt>To</dt><dd>${E(S.isAdmin ? "the trainee" : "You")} · ${E(course().role || "Specialist")}</dd><dt>Re</dt><dd>${E(name(c))} · Case ${E(c.caseNo)}</dd></dl>
         <div class="jb-yc">📂 Your Case</div><p class="jb-ask">${E(r.j.ask(c))}</p>
-        <p class="jb-tools"><button class="btn btn-ghost btn-sm" onclick="goto('caseprofile')">📁 Case Profile</button>${cwUrl(c) ? `<a class="btn btn-ghost btn-sm" href="${cwUrl(c)}" target="_blank" rel="noopener">🗂 CaseWorX ↗</a>` : ""}${["file", "mail", "drafts", "sheet"].filter((k) => r.j.steps.some((t) => t.go === k)).map((k) => `<button class="btn btn-ghost btn-sm" onclick="CSJobs.open('${m.id}','${k}')">${APP[k][0]} ${APP[k][1]} ↗</button>`).join("")}</p>
+        <p class="jb-tools">${tools(m, r)}</p>
+        <p class="jb-graded">🪟 Each tool opens in its own window beside this work order, so you can work side by side.</p>
       </div></section>
-      <div class="jb-mid"><section class="jb-todo"><h3>✅ What to do</h3><ol>${(r.j.todo || r.steps.filter((t) => !t.na).map((t) => t.t)).map((t) => `<li>${E(t)}</li>`).join("")}</ol>
-        <p class="jb-where"><b>🧰 Where:</b> ${[...new Set(r.j.steps.map((t) => t.go))].map((k) => `${APP[k][0]} ${APP[k][1]}`).join(" · ")}</p>
+      <div class="jb-mid"><section class="jb-todo"><h3>✅ What to do</h3><ol>${(r.j.todo || r.steps.filter((t) => !t.na).map((t) => t.t)).map((t) => `<li>${E(typeof t === "function" ? t(c) : t)}</li>`).join("")}</ol>
+        <p class="jb-where"><b>🧰 Where:</b> ${(r.j.cwSearch ? ["🗂 CaseWorX"] : []).concat([...new Set(r.j.steps.map((t) => t.go === "drafts" ? "mail" : t.go))].map((k) => `${APP[k][0]} ${APP[k][1]}`)).join(" · ")}</p>
         ${CMS[r.key] && cwUrl(c) ? `<div class="jb-cms"><h4>🗂 Then, in CaseWorX <small>file ${E(c.caseworx)}</small></h4><ol>${CMS[r.key].map((t) => `<li>${E(t)}</li>`).join("")}</ol></div>` : ""}
         ${r.j.output ? `<p class="jb-out"><b>🎯 Hand in:</b> ${E(r.j.output)}</p>` : ""}
         <p class="jb-graded">Graded automatically from your work when you submit; the review appears here.</p></section>
       ${rv ? `<section class="jb-steps"><h3>${E((F.attorney || "Your attorney").split(",")[0])}'s review <small>of your last submission</small></h3><ol>
         ${rv.steps.map((t) => { const g = t.w ? t.got / t.w : 0; return `<li class="${g >= 1 ? "ok" : g > 0 ? "part" : ""}"><span class="jb-ic">${g >= 1 ? "✓" : g > 0 ? "◐" : "✗"}</span><span class="jb-t">${E(t.t)}</span><b>${t.got}/${t.w}</b></li>`; }).join("")}
-      </ol></section>` : ""}</div>
+      </ol></section>${aiHtml(rv)}` : ""}</div>
       <aside class="jb-score">${rv ? `<div class="jb-ring ${rv.score >= 80 ? "pass" : ""}" style="--p:${rv.score}"><span>${rv.score}<small>/100</small></span></div>
         <p>${rv.score >= 80 ? "✓ Passing." : "Passing is 80: finish the job and submit again."}</p>` : `<div class="jb-ring" style="--p:0"><span>–<small>/100</small></span></div><p>Not submitted yet. Passing is 80.</p>`}
         <button class="btn ${rv ? "btn-ghost" : "btn-primary"}" onclick="CSJobs.submit('${m.id}')">📤 ${rv ? "Submit again" : `Submit to ${E((F.attorney || "your attorney").split(",")[0])}`}</button>${rv && window.continueDay ? ` <button class="btn btn-primary" onclick="continueDay('${m.id}')">Continue Day ${window.dayOfModule(m.id) || ""} →</button>` : ""}
@@ -158,8 +216,19 @@
         <p class="jb-note">This is your own case: the work you do here counts in the Lien Desk too.</p></aside>
     </div>`;
   }
+  // 🧰 the work order's tools: each pops up in its own window beside the worksheet. ✍️ Drafts are inside ✉️ Email, so
+  // there is one Email button (it opens on Drafts when the job writes letters but sends no e-mail itself). A cwSearch job
+  // starts in CaseWorX (its button comes first) and leaves out the course's own Case Profile and Case File.
+  function tools(m, r){
+    const c = r.x.c, uses = (k) => r.j.steps.some((t) => t.go === k);
+    const keys = [r.j.cwSearch ? "" : "file", uses("mail") ? "mail" : uses("drafts") ? "drafts" : "", "sheet"].filter((k) => k && (k === "drafts" || uses(k)));
+    const cw = cwFor(r.j, c), cwB = cw ? `<button type="button" class="btn ${r.j.cwSearch ? "btn-primary" : "btn-ghost"} btn-sm" onclick="CSJobs.openCw('${cw}')">🗂 CaseWorX${r.j.cwSearch ? ": search the client" : ""} ↗</button>` : "";
+    return (r.j.cwSearch ? cwB : `<button type="button" class="btn btn-ghost btn-sm" onclick="CSJobs.open('${m.id}','profile')">📁 Case Profile ↗</button>`)
+      + keys.map((k) => `<button type="button" class="btn btn-ghost btn-sm" onclick="CSJobs.open('${m.id}','${k}')">${k === "drafts" ? "✉️ Email" : `${APP[k][0]} ${APP[k][1]}`} ↗</button>`).join("")
+      + (r.j.cwSearch ? "" : cwB);
+  }
   // the Skill Activity slide and the Practice Lab card: the steps at a glance
-  function brief(m){ const r = result(m); return r ? { title: r.j.title, ask: r.j.ask(r.x.c), client: name(r.x.c), steps: r.steps.filter((s) => !s.na), score: r.score, apps: [...new Set(r.j.steps.map((s) => APP[s.go][0] + " " + APP[s.go][1]))] } : null; }
+  function brief(m){ const r = result(m); return r ? { title: r.j.title, ask: r.j.ask(r.x.c), client: name(r.x.c), steps: r.steps.filter((s) => !s.na), score: r.score, apps: [...new Set((r.j.cwSearch ? ["🗂 CaseWorX"] : []).concat(r.j.steps.map((s) => s.go === "drafts" ? "✉️ Email" : APP[s.go][0] + " " + APP[s.go][1])))] } : null; }
   // the bar on top of the Lien Desk while a job is open
   function bar(){ const S = st(), id = S.jobFrom; if(!id) return ""; const m = (course().days || []).flatMap((d) => d.modules).find((x) => x.id === id), r = result(m); if(!r) return "";
     return `<div class="jb-bar"><button class="back-link" onclick="CSJobs.back()">← Back to the work order</button><b>📨 ${E(r.j.title)}</b><span>Submit it from the work order when you're done</span></div>`; }
@@ -215,9 +284,15 @@
 .jb-cms{margin-top:14px;padding:12px 16px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px;} .jb-cms h4{margin:0 0 8px;color:#1e3a8a;font-size:18px;font-weight:800;} .jb-cms h4 small{font-weight:600;color:#475569;margin-left:6px;} .jb-cms ol{margin:0;padding-left:22px;font-size:16px;line-height:1.45;}
 .jb-graded{margin:10px 0 0;font-size:14.5px;font-weight:600;color:#475569;}
 .jb-yc{font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#A4501A;margin:0 0 6px;}
+/* ✍️ the AI writing review, under the attorney's review */
+.jb-ai{border:1px solid #DDD6FE !important;background:#FAF5FF !important;padding:14px 18px;}
+.jb-ai h3{margin:0 0 6px;font-size:20px;font-weight:800;color:#4C1D95;} .jb-ai h3 small{font-size:14px;font-weight:700;color:#6D28D9;margin-left:6px;}
+.jb-ai-s{margin:0 0 8px;font-size:16.5px;font-weight:700;line-height:1.45;color:#1E293B;}
+.jb-ai ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;} .jb-ai li{font-size:16px;font-weight:600;line-height:1.45;color:#1E293B;}
+.jb-ai-n{margin:8px 0 0;font-size:15px;font-weight:700;line-height:1.4;color:#475569;}
 .sa-steps{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
 .sa-steps li{display:flex;gap:8px;align-items:flex-start;font-size:15px;} .sa-steps li i{font-style:normal;font-weight:800;color:#15803D;min-width:18px;}
 `;
   if(typeof document !== "undefined" && document.head){ const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); }
-  window.CSJobs = { JOBS, CMS, cwUrl, has: (m) => !!jobOf(m), result, score: (m) => { const r = result(m); return r ? r.score : 0; }, sync, html, brief, bar, open, back, submit };
+  window.CSJobs = { JOBS, CMS, cwUrl, has: (m) => !!jobOf(m), result, score: (m) => { const r = result(m); return r ? r.score : 0; }, sync, html, brief, bar, open, openCw, back, submit };
 })();

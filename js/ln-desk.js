@@ -508,12 +508,24 @@ function viewer(d){
 function head(c, w){
   const unread = (w.mail || []).filter((m) => m.dir === "in" && m.unread).length;
   const tab = (k, label) => `<button class="${UI.tab === k ? "on" : ""}" onclick="LNDesk.tab('${k}')">${label}</button>`;
+  // ✉️ Drafts live inside Email (its ✍️ Drafts box), and the 🧮 Net Sheet shows only from the day the course first uses it
+  const mailOn = UI.tab === "mail" || UI.tab === "drafts";
   return `<div class="ld-head">
     <div class="ld-case"><span class="mono">${E(c.caseNo)}</span><h1>${E(c.client.first)} ${E(c.client.last)}</h1>
       <p>DOL ${E(c.dol)} · ${E(c.facts)} · ${c.settlements.map((s) => `${E(s.type)} ${money(s.amount)} (${E(s.carrier)})`).join(" + ")} · Attorney ${E(F.attorney)}</p></div>
-    <div class="ld-tabs">${tab("tasks", "📋 Tasks")}${tab("file", "📁 Case File")}${tab("mail", `✉️ Email${unread ? ` <b class="ld-badge">${unread}</b>` : ""}`)}${tab("sheet", "🧮 Net Sheet")}${tab("drafts", "✍️ Drafts")}</div>
+    <div class="ld-tabs">${tab("tasks", "📋 Tasks")}${tab("file", "📁 Case File")}<button class="${mailOn ? "on" : ""}" onclick="LNDesk.tab('mail')">✉️ Email${unread ? ` <b class="ld-badge">${unread}</b>` : ""}</button>${sheetOn() ? tab("sheet", "🧮 Net Sheet") : ""}</div>
   </div>`;
 }
+// 🧮 the Net Sheet is hidden before the day the course first uses it (deskDays.day2: Day 2 in the Lien Negotiator course).
+// The day is the activity's when the desk opens from one, else the day the trainee is in (index.html: csDeskDay). Trainers see it always.
+function sheetOn(){
+  if(window.state && window.state.isAdmin) return true;
+  const n = typeof window.csDeskDay === "function" ? window.csDeskDay() : null;
+  return n == null || n >= deskDay("day2");
+}
+// the two boxes of Email: the inbox and ✍️ Drafts (the letters you write, then attach to an email)
+function mailBox(){ const d = UI.tab === "drafts";
+  return `<div class="ld-box"><button class="${d ? "" : "on"}" onclick="LNDesk.tab('mail')">📥 Inbox</button><button class="${d ? "on" : ""}" onclick="LNDesk.tab('drafts')">✍️ Drafts <small>letters to attach</small></button></div>`; }
 function vTasks(c, w){
   const sec = (h, list) => `<div class="ld-card"><h2>${h}</h2><ol class="ld-tasks">${list.map((t) => `<li class="${t.ok ? "ok" : ""}">${t.ok ? "✅" : "⬜"} ${E(t.t)}</li>`).join("")}</ol></div>`;
   return `<div class="ld-grid2">${sec("Day 2 · The release, the initial Net Sheet, the Reduction Requests", tasks("day2"))}${sec("Day 3 · Updated bills, reductions, the Closing Statement", tasks("day3"))}</div>
@@ -654,7 +666,8 @@ function vDrafts(c, w){
 }
 function view(){
   const c = CASE(), w = W(); mergeUpload(); arrived(w);
-  const body = UI.tab === "file" ? vFile(c, w) : UI.tab === "mail" ? vMail(c, w) : UI.tab === "sheet" ? vSheet(c, w) : UI.tab === "drafts" ? vDrafts(c, w) : vTasks(c, w);
+  if(UI.tab === "sheet" && !sheetOn()) UI.tab = "tasks";
+  const body = UI.tab === "file" ? vFile(c, w) : UI.tab === "mail" ? mailBox() + vMail(c, w) : UI.tab === "sheet" ? vSheet(c, w) : UI.tab === "drafts" ? mailBox() + vDrafts(c, w) : vTasks(c, w);
   return `<div class="ld">${head(c, w)}${body}</div>`;
 }
 
@@ -734,6 +747,7 @@ css.textContent = `.ld{display:flex;flex-direction:column;gap:12px}
 .ld-head{background:linear-gradient(135deg,#1F2440 0%,#2B3158 55%,#353C68 100%);color:#fff;border-radius:18px;padding:14px 18px 10px;display:flex;flex-direction:column;gap:10px}
 .ld-case h1{margin:2px 0;font-size:22px;color:#fff}.ld-case .mono{color:#F5C99A;font-size:12px}.ld-case p{margin:0;color:#C9CDE3;font-size:13px;font-weight:500}
 .ld-tabs{display:flex;gap:4px;flex-wrap:wrap}.ld-tabs button{border:0;background:rgba(255,255,255,.08);color:#D7DAEC;padding:8px 14px;border-radius:9px;font-size:14px;font-weight:700}
+.ld-box{display:flex;gap:6px;margin:0 0 10px}.ld-box button{border:1px solid #d7dbe8;background:#fff;color:#1E2340;padding:7px 14px;border-radius:9px;font-size:15px;font-weight:700}.ld-box button small{font-weight:600;color:#5b6178;margin-left:4px;font-size:12.5px}.ld-box button.on{background:#1E2340;color:#fff;border-color:#1E2340}.ld-box button.on small{color:#d7daec}
 .ld-tabs button.on{background:var(--btn-gold,linear-gradient(180deg, #fde7b0 0%, #f5c451 50%, #e0a43a 100%));color:#1E2340}.ld-badge{background:#b42318;color:#fff;border-radius:99px;padding:0 7px;font-size:11px}
 .ld-card{background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.ld-card h2{margin:0 0 8px;font-size:17px;color:var(--navy);font-family:var(--font-ui);font-weight:800}
 .ld-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.ld-grid2{grid-template-columns:1fr}}

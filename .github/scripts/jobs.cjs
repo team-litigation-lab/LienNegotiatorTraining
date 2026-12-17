@@ -81,12 +81,12 @@ const ticket = (t) => { const p = b64u(JSON.stringify(t)); return `${p}.${b64u(c
     // fresh: 0 everywhere, every step applies on this case
     for (const [sim, s, na] of r.fresh) { assert.equal(s, 0, `${id} ${sim}: a fresh desk scores 0`); assert.equal(na, 0, `${id} ${sim}: every step applies`); }
     // reading the release earns the release step only
-    if (r.lv1AfterRelease) { assert.deepEqual(r.lv1AfterRelease.map((g) => g === 1), [true, false, false], `${id}: the release step only`); assert.deepEqual(r.lv1AfterDocs, [1, 1, 0], `${id}: every document on file read`); }
+    if (r.lv1AfterRelease) { assert.deepEqual(r.lv1AfterRelease, [0, 0], `${id}: Day 1 is read in CaseWorX: opening a release in the course's Case File earns nothing`); assert.deepEqual(r.lv1AfterDocs, [0, 0], `${id}: Day 1 is read in CaseWorX: opening the course's Case File earns nothing`); }
     if (r.settleAfterRelease != null) assert.equal(r.settleAfterRelease, 20, `${id}: the release round-trip starts at 20 with the release opened`);
     // a bounced request earns nothing for that provider, and costs the routing step
     if (r.lvAfterBounce) { assert.equal(r.lvAfterBounce[0], 0, `${id}: a bounced request is not a verified balance`); assert.ok(r.lvAfterBounce[2] < 1, `${id}: a bounce costs the routing step`); assert.equal(r.lvAfterVerified[0], 1, `${id}: every balance verified`); assert.equal(r.lvAfterCorrected[1], 1, `${id}: every out-of-date bill updated`); }
     if (r.plansAfterVerified) assert.equal(r.plansAfterVerified[0], 1, `${id}: every lien payoff confirmed`);
-    if (r.lv1AfterMail) assert.deepEqual(r.lv1AfterMail, [1, 1, 1], `${id}: mail that arrives later doesn't lower the documents step; every lien holder reached`);
+    if (r.lv1AfterMail) assert.deepEqual(r.lv1AfterMail, [1, 0.8], `${id}: every lien holder reached; the one e-mail that bounced costs routing points`);
     // each job step reads the same share as the Lien Desk's own grade line
     for (const [k, v0] of Object.entries(r.align)) { const v = v0.filter((n) => n != null); if (v.length < 2) continue; assert.ok(Math.max(...v) - Math.min(...v) < 0.01, `${id}: ${k} agrees with the Lien Desk's grader (${v.join(' / ')})`); }   // (the desk rounds points to 0.1)
     if (r.settle != null) assert.equal(r.settle, 100, `${id}: the release round-trip, done`);

@@ -70,7 +70,7 @@ function audit(){
 const nextStep = async (pg) => {
   const act = await pg.locator('.stage-activity').count(), want = act ? await pg.evaluate(() => stepsOf(dayByNum(state.dayNum))[state.step].module.id) : null;
   await pg.click('.next-btn');
-  if (act) { if (!(await pg.evaluate((w) => state.view === 'lab' && state.labId === w, want))) throw new Error('a Skill Activity\'s Next opens its own activity in the Practice Lab'); await pg.click('.lab-top .back-link'); await pg.waitForSelector('.player-bar'); }
+  if (act) { if (!(await pg.evaluate((w) => state.view === 'lab' && state.labId === w, want))) throw new Error('a Skill Activity\'s Next opens its own activity in the Practice Lab'); await pg.click('.lab-backbar .back-link'); await pg.waitForSelector('.player-bar'); }
   if (await pg.locator('.stage-kb').count() && !/api\/launch\?tool=kb/.test(await pg.getAttribute('.kb-btn', 'href'))) throw new Error('the Knowledge Base step links the Knowledge Base');
 };
 (async () => {
@@ -89,7 +89,8 @@ const nextStep = async (pg) => {
     await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
   }
   await p.click('.nav button:has-text("Lien Desk")'); await p.waitForSelector('.ld-head');
-  for (const t of ['Tasks', 'Case File', 'Email', 'Net Sheet', 'Drafts']) { await p.click(`.ld-tabs button:has-text("${t}")`); await check(`Lien Desk ${t}`); }
+  for (const t of ['Tasks', 'Case File', 'Email', 'Net Sheet']) { await p.click(`.ld-tabs button:has-text("${t}")`); await check(`Lien Desk ${t}`); }
+  await p.click('.ld-tabs button:has-text("Email")'); await p.click('.ld-box button:has-text("Drafts")'); await check('Lien Desk Email › Drafts');
   await browser.close();
   if (fail.length) { console.error(fail.slice(0, 60).join('\n') + (fail.length > 60 ? `\n… and ${fail.length - 60} more` : '')); process.exit(1); }
   console.log('OK: every text clears WCAG AA contrast.');

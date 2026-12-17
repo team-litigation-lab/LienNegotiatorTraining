@@ -546,6 +546,42 @@ export default {
         return json(await checkIn(kv, id, b.training));
       }
 
+      /* ---------- ✍️ the AI writing review of a submitted work order (js/cs-jobs.js) ----------
+         The trainee's e-mails for the job are read against a rubric by the Training Portal's shared AI gateway (the same keys
+         and budget as the CMS and the other programs). Needs AI_GATEWAY_SECRET on this Worker, the same value as the Portal's;
+         without it the answer is 501 and the work order keeps its rule-based grade alone. */
+      if (path === "/api/ai-review") {
+        if (!String(env.AI_GATEWAY_SECRET || "").trim()) return json({ error: "AI review is not switched on for this program yet.", code: "ai-off" }, 501);
+        const b = await request.json().catch(() => ({}));
+        const cut = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, n);
+        const pieces = (Array.isArray(b.pieces) ? b.pieces : []).slice(0, 8).map((x, i) => ({ label: cut(x && x.label, 120) || "E-mail " + (i + 1), text: cut(x && x.text, 2500) })).filter((x) => x.text.trim());
+        if (!pieces.length) return json({ error: "Nothing written to review" }, 400);
+        const system = [
+          "You grade the written work of a trainee Lien Negotiator (liens and bill reductions) at a personal injury law firm.",
+          "The work is training practice on a fictional case. Grade only the writing: e-mails to medical providers, lien holders, health plans, subrogation companies, the trainer and the client.",
+          "Rubric, 0-100 per e-mail: (1) Complete: the client's full name and date of loss, the claim or account where needed, a clear request, and any attachment it mentions (30).",
+          "(2) Accurate: matches the facts of the task; no wrong figures or names (25). (3) Professional: courteous, firm-appropriate tone, a greeting and a sign-off (20).",
+          "(4) Clear and concise: short, plain sentences; the request is easy to find (15). (5) Safe: shares only what the recipient needs; never the defendant's insurance details with a health plan, no other client's information (10).",
+          "Reply with JSON only: {\"score\": <0-100 overall>, \"summary\": \"<one or two sentences>\", \"items\": [{\"label\": \"<the e-mail's label>\", \"score\": <0-100>, \"good\": \"<what works, one short sentence>\", \"fix\": \"<the most useful fix, one short sentence, or empty>\"}]}."
+        ].join(" ");
+        const user = `Task: ${cut(b.title, 200)}\nWhat the attorney asked: ${cut(b.ask, 600)}\nCase facts: ${cut(b.facts, 800)}\n\n` +
+          pieces.map((x) => `### ${x.label}\n${x.text}`).join("\n\n");
+        let r, data = null;
+        try {
+          r = await fetch(String(env.PORTAL_URL || "https://cm-training-activity.pages.dev").replace(/\/+$/, "") + "/api/ai-gateway", {
+            method: "POST", headers: { "Content-Type": "application/json", "X-Gateway-Key": String(env.AI_GATEWAY_SECRET).trim() },
+            body: JSON.stringify({ module: "ln", user: String(tok.id || "ln").slice(0, 80), system, messages: [{ role: "user", text: user }], json: true, maxTokens: 1500 })
+          });
+          data = await r.json().catch(() => null);
+        } catch (e) { return json({ error: "The shared AI gateway is unreachable." }, 502); }
+        if (!data || !data.success) return json({ error: (data && data.error) || "AI review failed (" + (r && r.status) + ")" }, r && r.status === 429 ? 429 : 502);
+        let out = null;
+        try { const t = String(data.text || ""); out = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch (e) {}
+        const n = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+        if (!out || !Number.isFinite(Number(out.score))) return json({ error: "The AI review came back unreadable. Submit again to retry." }, 502);
+        return json({ score: n(out.score), summary: cut(out.summary, 400), items: (Array.isArray(out.items) ? out.items : []).slice(0, 8).map((x) => ({ label: cut(x && x.label, 120), score: n(x && x.score), good: cut(x && x.good, 240), fix: cut(x && x.fix, 240) })), model: cut(data.model, 60) });
+      }
+
       /* ---------- storage ---------- */
       const body = await request.json().catch(() => ({}));
       const key = String(body.key || "");

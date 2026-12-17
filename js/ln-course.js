@@ -65,7 +65,7 @@ window.LN_COURSE = {
           link: "https://www.canva.com/design/DAGthtOQUg4/8AoCnBiC8yWJGOM_zLUXjg/view" },
         { id: "d1-video", kind: "video", title: "The Lien Negotiator Role, Pt. 1",
           link: "https://drive.google.com/file/d/1rmdqifC5m_3c9FYDZkrzsUampVKmUMaY/view" },
-        { id: "d1-liens-lab", kind: "practice", sim: "lv1-sim", title: "Lien Verification Email Sim", label: "LV Email Sim", note: "Open John Doe's settled file, identify every lien holder, and e-mail each one for a lien balance verification." },
+        { id: "d1-liens-lab", kind: "practice", sim: "lv1-sim", title: "Lien Verification Email Sim", label: "LV Email Sim", note: "Search for John Doe's settled file in CaseWorX, identify every lien holder, and verify each one's balance by e-mail (or a call)." },
         { id: "d1-reduction-lab", kind: "practice", sim: "negotiation", aiCall: "Reduction Negotiation Calls", title: "Simulation: Reduction Call with a Provider", label: "Simulation", note: "Work out the figures first, then take the call with a provider's billing office." },
         { id: "d1-check", kind: "practice", sim: "ln1-check", title: "Knowledge Check", label: "Knowledge Check", note: "Questions on today's lesson, scored out of 100, with feedback on every answer." }
       ]
@@ -105,12 +105,12 @@ window.LN_COURSE = {
         { id: "d2-tools", kind: "tools", title: "Know Your Tools", label: "Know Your Tools",
           note: "Everything you use to work a settled case, before you start yours.",
           items: [
-            { icon: "🗂", name: "Lien Desk", what: "Your assigned case, start to finish: Tasks, Case File, Email, Net Sheet and Drafts in one place.", how: "Top bar → 🗂 Lien Desk, or the Case Activity step.", go: "desk" },
+            { icon: "🗂", name: "Lien Desk", what: "Your assigned case, start to finish: Tasks, Case File, Email (with its Drafts) and the Net Sheet in one place.", how: "Top bar → 🗂 Lien Desk, or the Case Activity step.", go: "desk" },
             { icon: "📁", name: "Case File", what: "The release(s), the settlement letter, itemized bills and ledgers, the PIP log, lien notices and payoff letters, the cost ledger and the retainer.", how: "Check every date: a bill or payoff can be out of date." },
             { icon: "📊", name: "PIP Log", what: "What the PIP carrier paid each provider, and when. The provider's own ledger can lag behind it.", how: "Square every bill with it: charges – PIP – other payments – adjustments = balance owed." },
             { icon: "🧮", name: "Net Sheet", what: "NET SETTLEMENT CALCULATIONS: settlement, fees, expenses, medical bills, non-medical liens, total net settlement.", how: "✓ Check initial sheet (Day 2) and ✓ Check final sheet (Day 3) tell you what ties out." },
             { icon: "✉️", name: "Email", what: "Your inbox for the case: the trainer, each provider's billing office, the lienholders and the client.", how: "Subject: Type of Request | LAST NAME, FIRST NAME. Include the client's full name and DOL." },
-            { icon: "✍️", name: "Drafts", what: "The BILL REDUCTION REQUEST letter and the SETTLEMENT CLOSING STATEMENT, with a live preview.", how: "MED - Provider's name - Reduction Request (your first name) · Client's Name – Closing Statement (your name)." },
+            { icon: "✍️", name: "Email › Drafts", what: "Inside Email: write the BILL REDUCTION REQUEST letter and the SETTLEMENT CLOSING STATEMENT, with a live preview, then attach them to your e-mail.", how: "✉️ Email → ✍️ Drafts. Name them: MED - Provider's name - Reduction Request (your first name) · Client's Name – Closing Statement (your name)." },
             { icon: "🔎", name: "NPI Lookup", what: "Find a provider that isn't easily identifiable.", how: "npino.com, or npidb.org.", link: "https://npino.com/" },
             { icon: "🏅", name: "Automated Grader", what: "Scores each day's case work out of 100, with what earned and missed points.", how: "Lien Desk → 📋 Tasks shows your score; it updates as you work." }
           ] },
