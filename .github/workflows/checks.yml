@@ -45,3 +45,4 @@ jobs:
           node .github/scripts/load-fail.cjs http://localhost:8787/
           node .github/scripts/sheet-reveal.cjs http://localhost:8787/
           node .github/scripts/compliance-monitor.cjs http://localhost:8787/
+          node .github/scripts/course-links-signin.cjs http://localhost:8787/

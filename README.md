@@ -103,6 +103,7 @@ Everything is in `LSH_KV` under the **`ln:`** prefix, so it never mixes with the
 - **The Worker builds** (`wrangler deploy --dry-run`; nothing is deployed).
 - **Smoke test in a browser** (`.github/scripts/smoke.cjs`): serves the site through `worker.js` with an in-memory KV store (`.github/scripts/server.mjs`); a trainee from the Portal lands on the Day cards and the opening cover is lifted; ☰ Topics lists the day's outline; Day card → Objectives → Start plays the Training Agenda, each module's deck or video and Day Complete; finishing the steps completes the day and survives a reload; the Slide Map jumps to a step; the admin password opens Admin with the trainees listed; every view at desktop and phone width, with no page error and no sideways scroll.
 - **Every step fits on one screen** (`.github/scripts/fit.cjs`): at 1366×768, 1920×1080 and 1280×720 each day's Objectives page ends with its Start bar inside the window, and every step ends with its Previous / Next bar inside the window (the same rule as the CM course's `fit.cjs`).
+- **Course links after a password sign-in** (`.github/scripts/course-links-signin.cjs`): a trainer who signs in with the admin password on the page (not from the Portal) sees the replacement addresses already saved, in the lessons and in Admin's Course links boxes, so saving them never clears the others; the sign-in page asks for nothing it has no token for.
 
 To run them locally:
 
