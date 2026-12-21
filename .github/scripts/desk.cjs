@@ -65,7 +65,23 @@ const ticket = (t) => { const p = b64u(JSON.stringify(Object.assign({ p: PORTAL_
   await p.click('.ld-list button:has-text("Settlement Release Form · BI")');
   const rel = await p.locator('.ld-doc').getAttribute('srcdoc');
   assert.match(rel, /Release of All Claims/); assert.match(rel, /John Doe and Mary Doe/, 'the spouse joins the release');
-  let r = await send('training@lshlawfirm.example', 'Settlement Release | DOE, JOHN', 'Good day! Please see the attached release.', []);
+  // a reply that lands while the next email is being written (the desk redraws) keeps what was typed, and the cursor
+  await tab('Email'); await p.click('.ld-new');
+  await p.selectOption('#ldTo', { value: 'training@lshlawfirm.example' });
+  await p.fill('#ldSubj', 'Settlement Release | DOE, JOHN'); await p.fill('#ldBody', 'Good day! Please see the attached release.');
+  const before0 = await inCount();
+  await p.click('.ld-compose .btn-primary');
+  await p.click('.ld-new');
+  await p.selectOption('#ldTo', { value: 'training@lshlawfirm.example' });
+  await p.fill('#ldSubj', 'Half-written subject'); await p.fill('#ldBody', 'Half-written message');
+  await p.locator('.ld-att-row input[type=checkbox]').first().check();
+  await p.focus('#ldBody');
+  await p.waitForFunction((n) => state.progress.desk.cases.johndoe.mail.filter((x) => x.dir === 'in').length > n, before0, { timeout: 8000 });
+  await p.waitForTimeout(100);
+  assert.deepEqual(await p.evaluate(() => [ldTo.value, ldSubj.value, ldBody.value, document.activeElement.id, document.querySelector('.ld-att-row input[type=checkbox]').checked]),
+    ['training@lshlawfirm.example', 'Half-written subject', 'Half-written message', 'ldBody', true], 'the email being written survives a reply landing');
+  await p.click('.ld-compose button:has-text("Discard")');
+  let r = await lastIn();
   assert.match(r.body, /don't see the settlement release attached/, 'no attachment: the trainer asks for it');
   r = await send('training@lshlawfirm.example', 'Settlement Release | DOE, JOHN', 'Good day! Attached is the settlement release.', [['Settlement Release Form · BI']]);
   assert.match(r.subject, /Fully Executed Release/); assert.equal(r.att.length, 1);
