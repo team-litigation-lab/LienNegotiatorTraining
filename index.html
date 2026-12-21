@@ -1093,8 +1093,11 @@ async function saveCourseLinks(){
     if(!lnEmbed.embed(m.kind, v)){ toast(`Day ${m.day}, ${m.title}: the address must be a ${m.kind === "video" ? "drive.google.com/file/d/…" : "canva.com/design/…"} link.`); return; }
     out[m.id] = { link: v };
   }
-  try{ await kvSet("settings:course", out); state.courseLinks = out; toast("Course links saved."); }catch(e){ toast(e.message); }
+  try{ await kvSet("settings:course", out); state.courseLinks = out; clTyped = {}; toast("Course links saved."); }catch(e){ toast(e.message); }
 }
+// What a trainer has typed in Course links and not saved yet: the Admin page is redrawn by a case assigned, a release
+// uploaded, access removed or ↻ Refresh, and the boxes used to go back to the saved addresses, losing the typing.
+let clTyped = {};
 function viewAdmin(){
   if(state.admin.rows == null && !state.admin.loading) setTimeout(loadAdmin, 0);
   const rows = state.admin.rows || [], cols = 5 + COURSE.days.length;
@@ -1108,7 +1111,7 @@ function viewAdmin(){
         <td>${r.archived || r.rejected ? `<button class="btn btn-ghost btn-sm" onclick="setTraineeFlag('${esc(r.id)}','restore')">Restore access</button>` : `<button class="btn btn-ghost btn-sm" onclick="setTraineeFlag('${esc(r.id)}','archive')">Remove access</button>`}</td>
       </tr>`).join("");
   const links = COURSE.days.map((d) => `<h3 style="margin:14px 0 8px;font-size:16px;color:var(--navy)">Day ${d.day}: ${esc(d.title)}</h3>`
-    + d.modules.map((m, j) => !LINKED(m) ? "" : `<label class="field"><span>Module ${j + 1} · ${esc(modLabel(m))}: ${esc(m.title)} (blank = ${esc(m.link)})</span><input id="cl-${m.id}" value="${esc(((state.courseLinks || {})[m.id] || {}).link || "")}" placeholder="${m.kind === "video" ? "https://drive.google.com/file/d/…/view" : "https://www.canva.com/design/…/view"}"></label>`).join("")).join("");
+    + d.modules.map((m, j) => !LINKED(m) ? "" : `<label class="field"><span>Module ${j + 1} · ${esc(modLabel(m))}: ${esc(m.title)} (blank = ${esc(m.link)})</span><input id="cl-${m.id}" value="${esc(m.id in clTyped ? clTyped[m.id] : ((state.courseLinks || {})[m.id] || {}).link || "")}" oninput="clTyped['${m.id}']=this.value" placeholder="${m.kind === "video" ? "https://drive.google.com/file/d/…/view" : "https://www.canva.com/design/…/view"}"></label>`).join("")).join("");
   return `<section class="page-hero"><p class="eyebrow">Admin</p><h1>Trainees & course links</h1><p class="lead">Who has opened the course, how far each trainee is, and where each module's deck or video comes from.</p></section>
     <section class="card sec">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Trainees</h2><span><button class="btn btn-ghost btn-sm" onclick="LNScore.openAdmin()">🏅 Scorecards →</button> <button class="btn btn-ghost btn-sm" onclick="loadAdmin()">↻ Refresh</button></span></div>

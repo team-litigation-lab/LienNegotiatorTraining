@@ -151,6 +151,10 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
   assert.match(await a.textContent('#overlay'), /Answer from 1366px/, 'a trainer reads the trainee\'s answers');
   await a.click('#overlay .btn');
   await a.fill('#cl-d1-deck', 'https://example.com/not-canva');
+  // an address typed and not saved yet stays in its box when the page redraws (a case assigned, ↻ Refresh)
+  await desk.locator('tbody tr').first().locator('select').selectOption('chen');
+  await a.waitForSelector('#toast.show:has-text("Case assigned")');
+  assert.equal(await a.inputValue('#cl-d1-deck'), 'https://example.com/not-canva', 'the typed course link survives a redraw');
   await a.click('text=Save course links');
   await a.waitForSelector('#toast.show:has-text("canva.com/design")');
   await a.click('.nav button:has-text("Day 3")'); await a.waitForSelector('.obj-list');
