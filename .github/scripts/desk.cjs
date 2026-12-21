@@ -176,6 +176,23 @@ const ticket = (t) => { const p = b64u(JSON.stringify(Object.assign({ p: PORTAL_
     assert.ok(Number.isFinite(x.net), `${id}: the case's figures compute`);   // (the net after reductions is checked in check-site.mjs)
   }
 
+  // a reply still on its way when the page is reloaded (or closed) arrives all the same: the release went to the trainer
+  // (that task is done at once), so the fully executed release must come back too
+  const q = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  q.on('pageerror', (e) => errors.push(e.message));
+  await q.goto(BASE + '?ticket=' + encodeURIComponent(ticket({ first: 'Re', last: 'Loaded', b: 'B100926', exp: Date.now() + 300000 })));
+  await q.waitForSelector('.day-card');
+  await q.evaluate(() => { state.deskAssign = 'johndoe'; goto('desk'); LNDesk.tab('mail'); LNDesk.compose(); });
+  await q.selectOption('#ldTo', { value: 'training@lshlawfirm.example' });
+  await q.fill('#ldSubj', 'Settlement Release | DOE, JOHN');
+  await q.locator('.ld-att-row').filter({ has: q.locator('.ld-att-name[value*="Settlement Release Form · BI"]') }).locator('input[type=checkbox]').check();
+  await q.click('.ld-compose .btn-primary');
+  await q.waitForTimeout(900);   // the work is saved (600 ms), the reply is due at 2.2 s
+  await q.reload(); await q.waitForFunction(() => window.state && state.progress && state.progress.desk);
+  await q.evaluate(() => { state.deskAssign = 'johndoe'; goto('desk'); LNDesk.tab('mail'); });
+  await q.waitForFunction(() => state.progress.desk.cases.johndoe.got.exec === true, null, { timeout: 8000 });
+  assert.deepEqual(await q.evaluate(() => LNDesk.tasks('day2').slice(1, 3).map((t) => t.ok)), [true, true], 'the release sent and the executed release back, across a reload');
+
   await browser.close();
   if (errors.length) { console.error('Page errors:\n' + errors.join('\n')); process.exit(1); }
   console.log('OK: the Lien Desk plays a case end to end.');

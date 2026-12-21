@@ -433,8 +433,24 @@ function attachables(c, w){
 }
 let mailSeq = 0;
 const mid = () => Date.now().toString(36) + (mailSeq++).toString(36);
+// A reply waits in w.pending (saved with the work) until it is due, then lands in the inbox. respond() records what the
+// email did at once (the release sent, the reduction agreed), so a reply kept only in a timer was lost when the page was
+// reloaded or closed in the second or two before it landed: the task showed done and the reply never came.
+const landing = new Set();
 function deliver(w, m, delay){
-  setTimeout(() => { w.mail.push(Object.assign({ id: mid(), dir: "in", at: new Date().toISOString(), unread: true }, m)); save(); if(window.state.view === "desk"){ syncCompose(); keepFocus(window.render); } window.toast(`📨 New email: ${m.subject}`); }, delay || 1400);
+  (w.pending = w.pending || []).push(Object.assign({ id: mid(), dir: "in", unread: true }, m, { due: Date.now() + (delay || 1400) }));
+  save(); land(w);
+}
+// quiet: called while the desk is being drawn (view), which shows what landed
+function land(w, quiet){
+  const now = Date.now(), list = w.pending || [];
+  list.filter((x) => x.due > now && !landing.has(x.id)).forEach((x) => { landing.add(x.id); setTimeout(() => { landing.delete(x.id); land(w); }, x.due - now + 20); });
+  const ready = list.filter((x) => !(x.due > now));
+  if(!ready.length) return;
+  w.pending = list.filter((x) => x.due > now);
+  ready.forEach((x) => { const m = Object.assign({}, x, { at: new Date().toISOString() }); delete m.due; w.mail.push(m); window.toast(`📨 New email: ${m.subject}`); });
+  save();
+  if(!quiet && window.state.view === "desk"){ syncCompose(); keepFocus(window.render); }
 }
 // A reply that lands while the trainee is typing redraws the desk: the box they were in (an email, a draft, a Net Sheet cell)
 // gets the cursor back where it was, rather than the typing going nowhere.
@@ -677,7 +693,7 @@ function vDrafts(c, w){
       <div class="ld-prev">${viewer(preview)}</div></div></div>`;
 }
 function view(){
-  const c = CASE(), w = W(); mergeUpload(); arrived(w);
+  const c = CASE(), w = W(); mergeUpload(); land(w, true); arrived(w);
   const body = UI.tab === "file" ? vFile(c, w) : UI.tab === "mail" ? vMail(c, w) : UI.tab === "sheet" ? vSheet(c, w) : UI.tab === "drafts" ? vDrafts(c, w) : vTasks(c, w);
   return `<div class="ld">${head(c, w)}${body}</div>`;
 }
