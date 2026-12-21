@@ -629,10 +629,12 @@ function flushSaves(leaving){
   if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; if(state.trainee) due.push(["trainee:" + state.traineeId, state.trainee]); }
   if(progressTimer){ clearTimeout(progressTimer); progressTimer = null; if(state.progress) due.push(["progress:" + state.traineeId, state.progress]); }
   if(!state.traineeId || !state.authToken) return Promise.resolve();
+  let room = 63000;   // (the browser's keepalive allowance is 64 KB for all of a page's requests together)
   return Promise.all(due.map(([key, value]) => {
     if(!leaving) return kvSet(key, value).catch(() => {});
-    const body = JSON.stringify({key, value: JSON.stringify(value)});
-    return fetch("/api/storage/set", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + state.authToken}, body, keepalive: body.length < 60000}).catch(() => {});
+    const body = JSON.stringify({key, value: JSON.stringify(value)}), size = new TextEncoder().encode(body).length, keepalive = size <= room;
+    if(keepalive) room -= size;
+    return fetch("/api/storage/set", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + state.authToken}, body, keepalive}).catch(() => {});
   }));
 }
 addEventListener("pagehide", () => { flushSaves(true); });
