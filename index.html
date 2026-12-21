@@ -557,6 +557,7 @@ function tokenSubject(tok){ const p = String(tok || "").split("."); return p.len
 function setAdminToken(tok){ state.adminToken = tok || ""; state.isAdmin = !!tok; store(TOKEN_KEYS.admin, state.adminToken); }
 function setTraineeToken(tok){ state.authToken = tok || ""; state.traineeId = tokenSubject(tok); store(TOKEN_KEYS.trainee, state.authToken); }
 async function logout(){
+  await flushSaves();   // a change made a moment ago still goes, with the token it needs
   setAdminToken(""); setTraineeToken("");
   state.trainee = null; state.traineeId = ""; state.isAdmin = false; state.admin.rows = null;
   state.view = "login"; render();
@@ -617,8 +618,25 @@ let saveTimer = null;
 function saveTrainee(){
   if(!state.traineeId || !state.trainee || !loadedOk) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { kvSet("trainee:" + state.traineeId, state.trainee).catch(() => toast("Couldn't save your progress. Check your connection.")); }, 300);
+  saveTimer = setTimeout(() => { saveTimer = null; kvSet("trainee:" + state.traineeId, state.trainee).catch(() => toast("Couldn't save your progress. Check your connection.")); }, 300);
 }
+// A save still waiting on its timer (the record's 300 ms, the work's 600 ms) goes at once: on Sign out, before the token is
+// dropped, and when the page is left (← Training Directory, a closed tab, an app sent to the background), which used to lose
+// the last answer typed or Net Sheet cell filled. Leaving, the request is sent keepalive (the browser finishes it after the
+// page has gone) when it is small enough to be (64 KB).
+function flushSaves(leaving){
+  const due = [];
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; if(state.trainee) due.push(["trainee:" + state.traineeId, state.trainee]); }
+  if(progressTimer){ clearTimeout(progressTimer); progressTimer = null; if(state.progress) due.push(["progress:" + state.traineeId, state.progress]); }
+  if(!state.traineeId || !state.authToken) return Promise.resolve();
+  return Promise.all(due.map(([key, value]) => {
+    if(!leaving) return kvSet(key, value).catch(() => {});
+    const body = JSON.stringify({key, value: JSON.stringify(value)});
+    return fetch("/api/storage/set", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + state.authToken}, body, keepalive: body.length < 60000}).catch(() => {});
+  }));
+}
+addEventListener("pagehide", () => { flushSaves(true); });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") flushSaves(true); });
 function traineeBlocked(){ const t = state.trainee; return !!(t && (t.rejected || t.archived || t.approved === false)); }
 async function loadCourseLinks(){ try{ state.courseLinks = (await kvGet("settings:course")) || {}; }catch(e){ state.courseLinks = {}; } }
 
@@ -954,7 +972,7 @@ let progressTimer = null;
 function saveProgress(){
   if(state.isAdmin || !state.traineeId || !state.progress || !loadedOk) return;
   clearTimeout(progressTimer);
-  progressTimer = setTimeout(() => { kvSet("progress:" + state.traineeId, state.progress).catch(() => toast("Couldn't save your work. Check your connection.")); }, 600);
+  progressTimer = setTimeout(() => { progressTimer = null; kvSet("progress:" + state.traineeId, state.progress).catch(() => toast("Couldn't save your work. Check your connection.")); }, 600);
 }
 function saveAnswer(id, j, v){
   if(state.isAdmin || !state.traineeId) return;
