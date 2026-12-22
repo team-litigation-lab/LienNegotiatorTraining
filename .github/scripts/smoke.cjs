@@ -3,7 +3,7 @@
 // Objectives page; Start plays the day's steps (Training Agenda, each module's Canva deck or Drive video, Day complete);
 // finishing the steps completes the day and is saved; the Topics pop-up and the Slide Map work;
 // a direct visit shows the admin sign-in; the admin password opens Admin with the trainee listed. Every view at desktop and
-// phone width, with no page error and no sideways scroll. The deck and video frames are stubbed (no Canva or Google in CI).
+// phone width, with no page error, no missing local file (404) and no sideways scroll. The deck and video frames are stubbed (no Canva or Google in CI).
 // Usage: node .github/scripts/smoke.cjs http://localhost:8787/
 const { chromium } = require('playwright');
 const crypto = require('node:crypto');
@@ -24,6 +24,8 @@ const DECK = /^https:\/\/www\.canva\.com\/design\/[\w-]+\/[\w-]+\/view\?embed$/,
     await ctx.route(/canva\.com|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>stub</body></html>' }));
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(e.message));
+    // a file the page asks this site for and it doesn't have (the hero logo once asked for /lsh-logo-dark.png on every draw)
+    p.on('response', (r) => { if (r.status() === 404 && r.url().startsWith(new URL(BASE).origin)) errors.push(`404 ${r.url()}`); });
     return p;
   };
   const noSideScroll = async (p, what) => {

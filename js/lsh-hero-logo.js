@@ -45,9 +45,12 @@ function apply(){
   if(!hero || hero.querySelector(":scope > .lsh-hero-logo")) return;
   const img = document.createElement("img");
   img.className = "lsh-hero-logo"; img.alt = "Legal Support Help";
-  // the logo made for dark backgrounds (white outline and wordmark): at the site's root, or in js/ where a course keeps it
+  // the logo made for dark backgrounds (white outline and wordmark): where the course's own page keeps it (its
+  // LOGO_FULL_SRC, e.g. /js/lsh-logo-dark.png), so the dashboard doesn't ask for a missing file on every draw; else at
+  // the site's root, or in js/
+  const own = (typeof LOGO_FULL_SRC === "string" && /lsh-logo-dark\.png$/.test(LOGO_FULL_SRC)) ? LOGO_FULL_SRC : "";
   img.onerror = function(){ if(!/\/js\//.test(img.src)) { img.onerror = null; img.src = "/js/lsh-logo-dark.png"; } };
-  img.src = "/lsh-logo-dark.png";
+  img.src = own || "/lsh-logo-dark.png";
   hero.insertBefore(img, hero.firstChild);
   hero.classList.add("has-lsh-logo");
 }
