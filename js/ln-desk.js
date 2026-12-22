@@ -433,8 +433,34 @@ function attachables(c, w){
 }
 let mailSeq = 0;
 const mid = () => Date.now().toString(36) + (mailSeq++).toString(36);
+// A reply waits in w.pending (saved with the work) until it is due, then lands in the inbox. respond() records what the
+// email did at once (the release sent, the reduction agreed), so a reply kept only in a timer was lost when the page was
+// reloaded or closed in the second or two before it landed: the task showed done and the reply never came.
+const landing = new Set();
 function deliver(w, m, delay){
-  setTimeout(() => { w.mail.push(Object.assign({ id: mid(), dir: "in", at: new Date().toISOString(), unread: true }, m)); save(); if(window.state.view === "desk") window.render(); window.toast(`📨 New email: ${m.subject}`); }, delay || 1400);
+  (w.pending = w.pending || []).push(Object.assign({ id: mid(), dir: "in", unread: true }, m, { due: Date.now() + (delay || 1400) }));
+  save(); land(w);
+}
+// quiet: called while the desk is being drawn (view), which shows what landed
+function land(w, quiet){
+  const now = Date.now(), list = w.pending || [];
+  list.filter((x) => x.due > now && !landing.has(x.id)).forEach((x) => { landing.add(x.id); setTimeout(() => { landing.delete(x.id); land(w); }, x.due - now + 20); });
+  const ready = list.filter((x) => !(x.due > now));
+  if(!ready.length) return;
+  w.pending = list.filter((x) => x.due > now);
+  ready.forEach((x) => { const m = Object.assign({}, x, { at: new Date().toISOString() }); delete m.due; w.mail.push(m); window.toast(`📨 New email: ${m.subject}`); });
+  save();
+  if(!quiet && window.state.view === "desk"){ syncCompose(); keepFocus(window.render); }
+}
+// A reply that lands while the trainee is typing redraws the desk: the box they were in (an email, a draft, a Net Sheet cell)
+// gets the cursor back where it was, rather than the typing going nowhere.
+function keepFocus(redraw){
+  const a = document.activeElement, ds = a && a.closest && a.closest(".ld") ? a.dataset || {} : null;
+  const sel = !ds ? "" : a.id ? "#" + a.id : ["k", "d", "p"].map((k) => ds[k] != null ? `[data-${k}="${String(ds[k]).replace(/["\\]/g, "")}"]` : "").find(Boolean) || "";
+  let from = null, to = null; try{ from = a.selectionStart; to = a.selectionEnd; }catch(e){}
+  redraw();
+  const b = sel && document.querySelector(".ld " + sel);
+  if(b){ b.focus(); try{ if(from != null) b.setSelectionRange(from, to); }catch(e){} }
 }
 const sig = (name, extra) => `\n\nBest regards,\n${name}${extra ? "\n" + extra : ""}`;
 function respond(c, w, out){
@@ -583,7 +609,7 @@ function vMail(c, w){
       <label>Subject<input id="ldSubj" value="${E(k.subject || "")}" placeholder="e.g. Billing Reduction Request | ${E(clientLF(c))}"></label>
       <label>Message<textarea id="ldBody" rows="9" placeholder="Good day! …">${E(k.body || "")}</textarea></label>
       <div class="ld-att"><b>Attach</b>${opts.map((a, i) => { const on = (k.att || []).some((x) => x.kind === a.kind && x.ref === a.ref); const nm = ((k.att || []).find((x) => x.kind === a.kind && x.ref === a.ref) || a).name;
-        return `<div class="ld-att-row"><label><input type="checkbox" data-i="${i}" ${on ? "checked" : ""}> ${E(a.kind === "doc" ? a.name : "Draft")}</label><input class="ld-att-name" data-i="${i}" value="${E(nm)}" title="The attachment's file name" ${a.kind === "doc" && /^(release|exec)-/.test(a.ref) ? "" : a.kind === "doc" ? "" : "readonly"}></div>`; }).join("")}</div>
+        return `<div class="ld-att-row"><label><input type="checkbox" data-i="${i}" data-ak="${E(a.kind)}" data-ar="${E(a.ref)}" ${on ? "checked" : ""}> ${E(a.kind === "doc" ? a.name : "Draft")}</label><input class="ld-att-name" data-i="${i}" value="${E(nm)}" title="The attachment's file name" ${a.kind === "doc" && /^(release|exec)-/.test(a.ref) ? "" : a.kind === "doc" ? "" : "readonly"}></div>`; }).join("")}</div>
       <div class="ld-row"><button class="btn btn-primary" onclick="LNDesk.send()">Send</button><button class="btn btn-ghost" onclick="LNDesk.cancel()">Discard</button></div></div>`;
   } else if(cur){
     pane = `<div class="ld-read"><h2>${E(cur.subject || "(no subject)")}</h2><p class="ld-from">${cur.dir === "out" ? `To: ${E(cur.to)}` : `From: ${E(cur.from)} &lt;${E(cur.fromEmail || "")}&gt;`} · ${E(new Date(cur.at).toLocaleString())}</p>
@@ -593,6 +619,14 @@ function vMail(c, w){
       ${cur.dir === "in" ? `<div class="ld-row"><button class="btn btn-sm btn-navy" onclick="LNDesk.reply('${cur.id}')">↩ Reply</button></div>` : ""}</div>`;
   } else pane = `<div class="ld-empty">No emails yet. Start one with ✉️ New email.</div>`;
   return `<div class="ld-split ld-mail"><nav class="ld-list"><button class="btn btn-primary btn-sm ld-new" onclick="LNDesk.compose()">✉️ New email</button>${list.map(row).join("") || '<p class="ld-muted">Inbox empty</p>'}</nav><div class="ld-view">${pane}</div></div>`;
+}
+// The email being written, as typed so far: the desk is redrawn when a reply lands (deliver), and the New email form is drawn
+// from UI.compose, so deliver keeps what was typed (To, Subject, Message, the attachments ticked and their names) is kept in it first.
+function syncCompose(){
+  const k = UI.compose, to = $("#ldTo"); if(!k || !to) return;
+  k.to = to.value; k.subject = ($("#ldSubj") || {}).value || ""; k.body = ($("#ldBody") || {}).value || "";
+  k.att = [...document.querySelectorAll(".ld-att-row")].map((row) => { const cb = row.querySelector("input[type=checkbox]"), nm = row.querySelector(".ld-att-name");
+    return cb && cb.checked ? { kind: cb.dataset.ak, ref: cb.dataset.ar, name: (nm && nm.value) || "" } : null; }).filter(Boolean);
 }
 function vSheet(c, w){
   const cells = w.sheet.cells, o = sheetCalc(cells);
@@ -659,7 +693,7 @@ function vDrafts(c, w){
       <div class="ld-prev">${viewer(preview)}</div></div></div>`;
 }
 function view(){
-  const c = CASE(), w = W(); mergeUpload(); arrived(w);
+  const c = CASE(), w = W(); mergeUpload(); land(w, true); arrived(w);
   const body = UI.tab === "file" ? vFile(c, w) : UI.tab === "mail" ? vMail(c, w) : UI.tab === "sheet" ? vSheet(c, w) : UI.tab === "drafts" ? vDrafts(c, w) : vTasks(c, w);
   return `<div class="ld">${head(c, w)}${body}</div>`;
 }

@@ -43,5 +43,6 @@ jobs:
           node .github/scripts/scorecard-new-trainees.cjs http://localhost:8787/
           node .github/scripts/contrast.cjs http://localhost:8787/
           node .github/scripts/load-fail.cjs http://localhost:8787/
+          node .github/scripts/save-on-leave.cjs http://localhost:8787/
           node .github/scripts/sheet-reveal.cjs http://localhost:8787/
           node .github/scripts/compliance-monitor.cjs http://localhost:8787/

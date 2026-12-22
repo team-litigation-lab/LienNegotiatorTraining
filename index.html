@@ -557,6 +557,7 @@ function tokenSubject(tok){ const p = String(tok || "").split("."); return p.len
 function setAdminToken(tok){ state.adminToken = tok || ""; state.isAdmin = !!tok; store(TOKEN_KEYS.admin, state.adminToken); }
 function setTraineeToken(tok){ state.authToken = tok || ""; state.traineeId = tokenSubject(tok); store(TOKEN_KEYS.trainee, state.authToken); }
 async function logout(){
+  await flushSaves();   // a change made a moment ago still goes, with the token it needs
   setAdminToken(""); setTraineeToken("");
   state.trainee = null; state.traineeId = ""; state.isAdmin = false; state.admin.rows = null;
   state.view = "login"; render();
@@ -617,8 +618,27 @@ let saveTimer = null;
 function saveTrainee(){
   if(!state.traineeId || !state.trainee || !loadedOk) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { kvSet("trainee:" + state.traineeId, state.trainee).catch(() => toast("Couldn't save your progress. Check your connection.")); }, 300);
+  saveTimer = setTimeout(() => { saveTimer = null; kvSet("trainee:" + state.traineeId, state.trainee).catch(() => toast("Couldn't save your progress. Check your connection.")); }, 300);
 }
+// A save still waiting on its timer (the record's 300 ms, the work's 600 ms) goes at once: on Sign out, before the token is
+// dropped, and when the page is left (← Training Directory, a closed tab, an app sent to the background), which used to lose
+// the last answer typed or Net Sheet cell filled. Leaving, the request is sent keepalive (the browser finishes it after the
+// page has gone) when it is small enough to be (64 KB).
+function flushSaves(leaving){
+  const due = [];
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; if(state.trainee) due.push(["trainee:" + state.traineeId, state.trainee]); }
+  if(progressTimer){ clearTimeout(progressTimer); progressTimer = null; if(state.progress) due.push(["progress:" + state.traineeId, state.progress]); }
+  if(!state.traineeId || !state.authToken) return Promise.resolve();
+  let room = 63000;   // (the browser's keepalive allowance is 64 KB for all of a page's requests together)
+  return Promise.all(due.map(([key, value]) => {
+    if(!leaving) return kvSet(key, value).catch(() => {});
+    const body = JSON.stringify({key, value: JSON.stringify(value)}), size = new TextEncoder().encode(body).length, keepalive = size <= room;
+    if(keepalive) room -= size;
+    return fetch("/api/storage/set", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + state.authToken}, body, keepalive}).catch(() => {});
+  }));
+}
+addEventListener("pagehide", () => { flushSaves(true); });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") flushSaves(true); });
 function traineeBlocked(){ const t = state.trainee; return !!(t && (t.rejected || t.archived || t.approved === false)); }
 async function loadCourseLinks(){ try{ state.courseLinks = (await kvGet("settings:course")) || {}; }catch(e){ state.courseLinks = {}; } }
 
@@ -954,7 +974,7 @@ let progressTimer = null;
 function saveProgress(){
   if(state.isAdmin || !state.traineeId || !state.progress || !loadedOk) return;
   clearTimeout(progressTimer);
-  progressTimer = setTimeout(() => { kvSet("progress:" + state.traineeId, state.progress).catch(() => toast("Couldn't save your work. Check your connection.")); }, 600);
+  progressTimer = setTimeout(() => { progressTimer = null; kvSet("progress:" + state.traineeId, state.progress).catch(() => toast("Couldn't save your work. Check your connection.")); }, 600);
 }
 function saveAnswer(id, j, v){
   if(state.isAdmin || !state.traineeId) return;
@@ -1075,8 +1095,11 @@ async function saveCourseLinks(){
     if(!lnEmbed.embed(m.kind, v)){ toast(`Day ${m.day}, ${m.title}: the address must be a ${m.kind === "video" ? "drive.google.com/file/d/…" : "canva.com/design/…"} link.`); return; }
     out[m.id] = { link: v };
   }
-  try{ await kvSet("settings:course", out); state.courseLinks = out; toast("Course links saved."); }catch(e){ toast(e.message); }
+  try{ await kvSet("settings:course", out); state.courseLinks = out; clTyped = {}; toast("Course links saved."); }catch(e){ toast(e.message); }
 }
+// What a trainer has typed in Course links and not saved yet: the Admin page is redrawn by a case assigned, a release
+// uploaded, access removed or ↻ Refresh, and the boxes used to go back to the saved addresses, losing the typing.
+let clTyped = {};
 function viewAdmin(){
   if(state.admin.rows == null && !state.admin.loading) setTimeout(loadAdmin, 0);
   const rows = state.admin.rows || [], cols = 5 + COURSE.days.length;
@@ -1090,7 +1113,7 @@ function viewAdmin(){
         <td>${r.archived || r.rejected ? `<button class="btn btn-ghost btn-sm" onclick="setTraineeFlag('${esc(r.id)}','restore')">Restore access</button>` : `<button class="btn btn-ghost btn-sm" onclick="setTraineeFlag('${esc(r.id)}','archive')">Remove access</button>`}</td>
       </tr>`).join("");
   const links = COURSE.days.map((d) => `<h3 style="margin:14px 0 8px;font-size:16px;color:var(--navy)">Day ${d.day}: ${esc(d.title)}</h3>`
-    + d.modules.map((m, j) => !LINKED(m) ? "" : `<label class="field"><span>Module ${j + 1} · ${esc(modLabel(m))}: ${esc(m.title)} (blank = ${esc(m.link)})</span><input id="cl-${m.id}" value="${esc(((state.courseLinks || {})[m.id] || {}).link || "")}" placeholder="${m.kind === "video" ? "https://drive.google.com/file/d/…/view" : "https://www.canva.com/design/…/view"}"></label>`).join("")).join("");
+    + d.modules.map((m, j) => !LINKED(m) ? "" : `<label class="field"><span>Module ${j + 1} · ${esc(modLabel(m))}: ${esc(m.title)} (blank = ${esc(m.link)})</span><input id="cl-${m.id}" value="${esc(m.id in clTyped ? clTyped[m.id] : ((state.courseLinks || {})[m.id] || {}).link || "")}" oninput="clTyped['${m.id}']=this.value" placeholder="${m.kind === "video" ? "https://drive.google.com/file/d/…/view" : "https://www.canva.com/design/…/view"}"></label>`).join("")).join("");
   return `<section class="page-hero"><p class="eyebrow">Admin</p><h1>Trainees & course links</h1><p class="lead">Who has opened the course, how far each trainee is, and where each module's deck or video comes from.</p></section>
     <section class="card sec">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Trainees</h2><span><button class="btn btn-ghost btn-sm" onclick="LNScore.openAdmin()">🏅 Scorecards →</button> <button class="btn btn-ghost btn-sm" onclick="loadAdmin()">↻ Refresh</button></span></div>
@@ -1171,7 +1194,7 @@ function render(){
 </script>
 <script src="/js/ln-viewer.js?v=2026.11.12"></script>
 <script src="/js/ln-deck.js?v=2026.11.26"></script>
-<script src="/js/ln-desk.js?v=2026.11.27-score-gold"></script>
+<script src="/js/ln-desk.js?v=2026.12.21-compose"></script>
 <!-- 📋 Compliance and Platform Utilization Monitoring: 🛡 Admin → a trainee's 📋 Monitoring (days, modules, process questions, last opened, last on the platform) -->
 <script src="/js/ln-compliance-monitor.js?v=2026.11.26"></script>
 <!-- 🟨 lesson cards framed as on the LSH Academy Index: navy along the top fading to gold, on a white card (the same file in every LSH course; the buttons stay as they are) -->
