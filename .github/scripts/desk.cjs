@@ -87,6 +87,14 @@ const ticket = (t) => { const p = b64u(JSON.stringify(Object.assign({ p: PORTAL_
   assert.match(await p.locator('.ld-prev iframe').getAttribute('srcdoc'), /BILL REDUCTION REQUEST/);
   assert.deepEqual(await tasksOk('day2'), [true, true, true, true, true], 'Day 2 is done');
   assert.equal(await p.evaluate(() => LNDesk.grade('day2').score), 100, 'the automated grader: a perfect Day 2');
+  // Day 3 not begun yet: no score anywhere (it read as a failing 10/100 on the trainee's record and in the Portal, from Day 2's emails)
+  assert.equal(await p.evaluate(() => LNDesk.grade('day3').started), false, 'Day 3 has not been started');
+  await tab('Tasks');
+  assert.match(await p.locator('.ld-grade').nth(1).innerText(), /Not started/, "the Desk's Day 3 card says Not started, not a score");
+  const recDay = (n) => p.evaluate(async (n) => { await new Promise((r) => setTimeout(r, 1500)); const t = await kvGet('trainee:' + state.traineeId); return ((t && t.dayProgress) || {})[n] || {}; }, n);
+  let d3 = await recDay(3);
+  assert.ok(!('score' in d3) && !('deskScore' in d3), `a Day 3 not started has no score on the trainee's record: ${JSON.stringify(d3)}`);
+  assert.equal((await recDay(2)).score, 100, "Day 2's score is on the record");
 
   // ---- Day 3 ----
   r = await send('billing@colonnaderehab.example', 'Updated bill request', 'Please send an updated itemized statement.', []);
@@ -120,6 +128,10 @@ const ticket = (t) => { const p = b64u(JSON.stringify(Object.assign({ p: PORTAL_
   // email conventions 4/10, so 94
   const g3 = await p.evaluate(() => LNDesk.grade('day3'));
   assert.equal(g3.items.find((i) => /conventions/.test(i.label)).got, 4); assert.equal(g3.score, 94); assert.ok(g3.pass);
+  // once Day 3 is under way its score is on the record: the grade saved with the work (the last save's, which can trail the live grade)
+  const saved3 = await p.evaluate(() => state.progress.desk.cases.johndoe.grade.day3);
+  d3 = await recDay(3);
+  assert.ok(g3.started && saved3.started && saved3.score > 0 && d3.score === saved3.score, `Day 3's score on the record: ${JSON.stringify(d3)}, saved grade ${saved3.score}`);
   await tab('Tasks'); assert.match(await p.textContent('.ld-grade:last-child'), /94/);
   // the Final Net Sheet, embedded in Day 3's step: the same sheet, with its figures
   await p.click('.nav button:has-text("Day 3")'); await p.waitForSelector('.obj-list');

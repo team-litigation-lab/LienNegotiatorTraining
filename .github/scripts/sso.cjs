@@ -126,6 +126,15 @@ const ticket = (t, secret = SECRET) => { const p = b64u(JSON.stringify(Object.as
     assert.equal(rec.dayProgress[2].score, 72, 'the Desk grade saved with the work is Day 2\'s score');
     assert.equal(rec.dayProgress[2].deskScore, 72);
     assert.equal(rec.dayProgress[3].score, undefined, 'a grade outside 0-100 is not copied');
+    // a day the trainee hasn't begun in the Desk (started: false) has no score, and the Desk's old one goes: Day 3 read as a
+    // failing 0 (or 10) on the record and in the Portal while the trainee was still on Day 2
+    const g = (d3) => JSON.stringify({ desk: { caseId: 'miller', cases: { miller: { grade: { day2: { score: 72, started: true }, day3: d3 } } } } });
+    await call(base, '/api/storage/set', { key: 'progress:jane-doe--b100926', value: g({ score: 10, started: true }) }, tTok);
+    assert.equal(JSON.parse(store.get('ln:trainee:jane-doe--b100926')).dayProgress[3].score, 10);
+    await call(base, '/api/storage/set', { key: 'progress:jane-doe--b100926', value: g({ score: 0, started: false }) }, tTok);
+    rec = JSON.parse(store.get('ln:trainee:jane-doe--b100926'));
+    assert.ok(!('score' in rec.dayProgress[3]) && !('deskScore' in rec.dayProgress[3]), 'a day not started has no score: ' + JSON.stringify(rec.dayProgress[3]));
+    assert.equal(rec.dayProgress[2].score, 72, 'a day under way keeps its score');
   }
   // 🔁 a Batch ID changed on the Portal: the trainee keeps their record (platform QA 2026-11-19, LN finding 5)
   {

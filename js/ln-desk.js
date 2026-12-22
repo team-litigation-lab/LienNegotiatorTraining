@@ -321,7 +321,14 @@ function grade(stage, c, w){
     add("Sent to the client and signed", 10, w.got.signed ? 10 : w.got.clientSent ? 5 : 0);
   }
   const score = Math.round(items.reduce((s, i) => s + i.got, 0));
-  return { stage, score, pass: score >= 80, items };
+  return { stage, score, pass: score >= 80, started: deskStarted(stage, w), items };
+}
+// Whether the trainee has begun a day's work in the desk. Until then the day has no score: a Day 3 graded while the trainee
+// is still on Day 2 read as 0 (or 10, for Day 2's emails), a failing grade on the record and in the Portal for a day not started.
+function deskStarted(stage, w){
+  const any = (o, f) => Object.values(o || {}).some(f || Boolean), got = w.got || {}, drafts = w.drafts || {}, checks = w.checks || {};
+  if(stage === "day2") return !!(got.releaseSent || got.exec || checks.initial || any(drafts.rr, (d) => d && (d.file || hasAsk(d))));
+  return !!(any(got.corrected) || any(got.approved, (v) => v != null) || checks.final || (drafts.cs && drafts.cs.file) || got.clientSent || got.signed);
 }
 // the grade is kept in the desk (the trainer reads it) and as the day's score on the trainee's record (the Portal reads it)
 function keepGrade(){
@@ -329,10 +336,16 @@ function keepGrade(){
   try{ w.grade = { day2: grade("day2"), day3: grade("day3"), at: new Date().toISOString() }; }catch(e){ return; }
   const t = S.trainee; if(!t || S.isAdmin) return;
   t.dayProgress = t.dayProgress || {};
-  [["day2", 2], ["day3", 3]].forEach(([k, n]) => { const p = t.dayProgress[n] = Object.assign({}, t.dayProgress[n] || {}); if(p.deskScore !== w.grade[k].score){ p.deskScore = w.grade[k].score; p.score = w.grade[k].score; } });
+  [["day2", 2], ["day3", 3]].forEach(([k, n]) => { const p = t.dayProgress[n] = Object.assign({}, t.dayProgress[n] || {});
+    // a day not started has no score (the Worker drops the desk's old one the same way: deskScoresFrom)
+    if(!w.grade[k].started){ if(p.deskScore != null && p.score === p.deskScore){ delete p.score; delete p.deskScore; } return; }
+    if(p.deskScore !== w.grade[k].score){ p.deskScore = w.grade[k].score; p.score = w.grade[k].score; } });
   if(typeof window.saveTrainee === "function") window.saveTrainee();
 }
 function gradeCard(g, title){
+  if(!g.started) return `<div class="ld-card ld-grade ld-notstarted"><div class="ld-row"><h2 style="flex:1;margin:0">🏅 ${E(title)}</h2><span class="ld-score">–<small>/100</small></span></div>
+    <ul>${g.items.map((i) => `<li><span>${E(i.label)}</span><b>–/${i.max}</b></li>`).join("")}</ul>
+    <p class="ld-muted">Not started. The score appears once you begin this day's work; passing is 80 or more.</p></div>`;
   return `<div class="ld-card ld-grade"><div class="ld-row"><h2 style="flex:1;margin:0">🏅 ${E(title)}</h2><span class="ld-score ${g.pass ? "pass" : ""}">${g.score}<small>/100</small></span></div>
     <ul>${g.items.map((i) => `<li><span>${E(i.label)}${i.note ? ` <small>· ${E(i.note)}</small>` : ""}</span><b class="${i.got >= i.max ? "ok" : i.got > 0 ? "part" : ""}">${i.got}/${i.max}</b></li>`).join("")}</ul>
     <p class="ld-muted">${g.pass ? "✓ Passing (80 or more)." : "Passing is 80 or more. It updates as you work."}</p></div>`;

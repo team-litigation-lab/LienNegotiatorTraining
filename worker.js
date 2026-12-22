@@ -268,6 +268,9 @@ function deskScoresFrom(progress) {
   if (!g || typeof g !== "object") return null;
   const out = {};
   for (const [k, n] of Object.entries(SCORED_DAYS)) {
+    // a day the trainee hasn't begun in the desk (started false) has no score: null drops the desk's old one, so Day 3 doesn't
+    // read as a failing 0 while the trainee is still on Day 2 (a grade saved before "started" existed keeps its score)
+    if (g[k] && g[k].started === false) { out[n] = null; continue; }
     const s = g[k] && g[k].score;
     if (Number.isInteger(s) && s >= 0 && s <= 100) out[n] = s;
   }
@@ -317,6 +320,10 @@ async function traineeWrite(env, tok, key, value) {
         rec.dayProgress = rec.dayProgress && typeof rec.dayProgress === "object" ? rec.dayProgress : {};
         for (const [n, v] of Object.entries(scores)) {
           const d = rec.dayProgress[n] = Object.assign({}, rec.dayProgress[n] || {});
+          if (v === null) {   // not started: only the desk's own score goes (one a trainer set stays)
+            if ("deskScore" in d && d.score === d.deskScore) { delete d.score; delete d.deskScore; changed = true; }
+            continue;
+          }
           if (d.score !== v || d.deskScore !== v) { d.score = v; d.deskScore = v; changed = true; }
         }
         if (changed) await kv.put(`trainee:${id}`, JSON.stringify(rec));
