@@ -1,7 +1,8 @@
 // Colour contrast: every piece of visible text clears WCAG AA against what is behind it (4.5:1; 3:1 for large text,
 // 24px, or 18.66px bold). The background is worked out the way the browser paints it: each ancestor's background
 // colour composited over the next (translucent glass included), a gradient read as the average of its colours. Runs over
-// the dashboard, a day's Objectives page, every kind of step, every Lien Desk tab and Admin.
+// the dashboard, a day's Objectives page, every kind of step, every Lien Desk tab and Admin; the days again as a trainer
+// (a trainer's side panel also holds the 🔒 Trainer notes and their links).
 // Usage: node .github/scripts/contrast.cjs http://localhost:8787/   (server.mjs with PORTAL_SSO_SECRET=ci-portal, MASTER_ADMIN_PASSWORD=ci-admin)
 const { chromium } = require('playwright');
 const crypto = require('node:crypto');
@@ -75,22 +76,36 @@ const nextStep = async (pg) => {
 };
 (async () => {
   const browser = await chromium.launch();
-  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await p.route(/canva\.com|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }));
   const fail = [];
+  const open = async () => {
+    const pg = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await pg.route(/canva\.com|drive\.google\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'stub' }));
+    return pg;
+  };
+  let p = await open();
   const check = async (what) => { await p.waitForTimeout(250); (await p.evaluate(audit)).forEach((x) => fail.push(`${what}: ${x}`)); };
+  const days = async (who) => {
+    for (const day of [1, 2, 3]) {
+      await p.click(`#day-${day} .module-start-btn`); await p.waitForSelector('.obj-list'); await check(`${who}day ${day} objectives`);
+      await p.click('.stage-bar .btn-primary'); await p.waitForSelector('.stage');
+      const total = Number((await p.textContent('.step-count')).match(/of (\d+)/)[1]);
+      for (let i = 1; i <= total; i++) { await check(`${who}day ${day} step ${i}`); if (i < total) await nextStep(p); }
+      await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
+    }
+  };
   await p.goto(BASE + '?ticket=' + encodeURIComponent(ticket({ first: 'Cora', last: 'Contrast', b: 'B100926', exp: Date.now() + 300000 })));
   await p.waitForSelector('.day-card'); await check('dashboard');
-  for (const day of [1, 2, 3]) {
-    await p.click(`#day-${day} .module-start-btn`); await p.waitForSelector('.obj-list'); await check(`day ${day} objectives`);
-    await p.click('.stage-bar .btn-primary'); await p.waitForSelector('.stage');
-    const total = Number((await p.textContent('.step-count')).match(/of (\d+)/)[1]);
-    for (let i = 1; i <= total; i++) { await check(`day ${day} step ${i}`); if (i < total) await nextStep(p); }
-    await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
-  }
+  await days('');
   await p.click('.nav button:has-text("Lien Desk")'); await p.waitForSelector('.ld-head');
   for (const t of ['Tasks', 'Case File', 'Email', 'Net Sheet']) { await p.click(`.ld-tabs button:has-text("${t}")`); await check(`Lien Desk ${t}`); }
   await p.click('.ld-tabs button:has-text("Email")'); await p.click('.ld-box button:has-text("Drafts")'); await check('Lien Desk Email › Drafts');
+  // a trainer (a direct visit and the admin password): the days with the 🔒 Trainer notes in the side panel
+  p = await open();
+  await p.goto(BASE); await p.waitForSelector('#gate-apass');
+  await p.fill('#gate-apass', 'ci-admin'); await p.click('#gate-box .go');
+  await p.waitForSelector('.day-card'); await check('trainer dashboard');
+  await days('trainer ');
+  if (!(await p.evaluate(() => state.isAdmin))) fail.push('the trainer pass is not signed in as a trainer');
   await browser.close();
   if (fail.length) { console.error(fail.slice(0, 60).join('\n') + (fail.length > 60 ? `\n… and ${fail.length - 60} more` : '')); process.exit(1); }
   console.log('OK: every text clears WCAG AA contrast.');
