@@ -1639,7 +1639,7 @@ function viewAdmin(){
         const a = (state.admin.assign || {})[r.id] || {}, sm = LNDesk.summary(r, (state.admin.progress || {})[r.id]);
         return `<tr><td>${esc(r.name || r.id)}</td>
           <td><select onchange="assignCase('${esc(r.id)}', this.value)"><option value="">Their own case</option>${LNDesk.cases.map((c) => `<option value="${c.id}" ${a.caseId === c.id ? "selected" : ""}>${esc(c.client.first)} ${esc(c.client.last)}</option>`).join("")}</select></td>
-          <td style="font-weight:500;font-size:12.5px">${sm ? `${sm.grade ? `<b>🏅 Day 2: ${sm.grade.day2.score} · Day 3: ${sm.grade.day3.score}</b><br>` : ""}${esc(sm.caseId)} · ${sm.emails} emails · release ${sm.exec ? "✓" : "—"} · initial sheet ${sm.initial ? sm.initial.passed + "/" + sm.initial.total : "—"} · final ${sm.final ? sm.final.passed + "/" + sm.final.total : "—"} · signed ${sm.signed ? "✓" : "—"}` : "Not started"}</td>
+          <td style="font-weight:500;font-size:12.5px">${sm ? `${sm.grade ? `<b>🏅 ${[["day2", 2], ["day3", 3]].map(([k, n]) => `Day ${n}: ${sm.grade[k].started === false ? "not started" : sm.grade[k].score}`).join(" · ")}</b><br>` : ""}${esc(sm.caseId)} · ${sm.emails} emails · release ${sm.exec ? "✓" : "—"} · initial sheet ${sm.initial ? sm.initial.passed + "/" + sm.initial.total : "—"} · final ${sm.final ? sm.final.passed + "/" + sm.final.total : "—"} · signed ${sm.signed ? "✓" : "—"}` : "Not started"}</td>
           <td><label class="btn btn-ghost btn-sm" style="cursor:pointer">⬆ Upload<input type="file" accept="application/pdf,image/*" style="display:none" onchange="uploadRelease('${esc(r.id)}', this)"></label>${a.releaseName ? ` <small>${esc(a.releaseName)}</small>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="4">No trainees yet.</td></tr>`}</tbody></table></div>
     </section>
     <section class="card sec">
@@ -1711,7 +1711,7 @@ function render(){
 </script>
 <script src="/js/ln-viewer.js?v=2026.11.12"></script>
 <script src="/js/ln-deck.js?v=2026.11.26"></script>
-<script src="/js/ln-desk.js?v=2026.12.16cs"></script>
+<script src="/js/ln-desk.js?v=2026.12.22ns"></script>
 <script src="/js/cs-case-profile.js?v=2026.12.11cw"></script>
 <script src="/js/cs-jobs.js?v=2026.12.16cs"></script>
 <!-- 📋 Compliance and Platform Utilization Monitoring: 🛡 Admin → a trainee's 📋 Monitoring (days, modules, process questions, last opened, last on the platform) -->
