@@ -459,7 +459,9 @@ body::before{opacity:.40;}
 @media (min-width:1001px) and (min-height:560px){
   #app:has(main.main-player){height:100vh;min-height:0;}
   main.main-player{max-width:none;flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 24px 10px;}
-  main.main-player > .player{flex:1;min-height:0;align-items:stretch;grid-template-columns:minmax(0,1fr) 270px;}
+  main.main-player > .player{flex:1;min-height:0;align-items:stretch;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:minmax(0,1fr);}
+  /* the side panel (a trainer's also holds the 🔒 Trainer notes) scrolls inside the player's height instead of pushing the Previous / Next bar below the window */
+  main.main-player .player-side{min-height:0;overflow-y:auto;}
   .player-main{display:flex;flex-direction:column;min-height:0;}
   .player-main > .stage{flex:1;min-height:0;display:flex;flex-direction:column;}
   .stage-body{flex:1;min-height:0;display:flex;flex-direction:column;}
