@@ -64,7 +64,10 @@ window.LN_COURSE = {
         { id: "d1-deck", kind: "deck", title: "The Lien Negotiator Role, Pt. 1", slides: 34,
           link: "https://www.canva.com/design/DAGthtOQUg4/8AoCnBiC8yWJGOM_zLUXjg/view" },
         { id: "d1-video", kind: "video", title: "The Lien Negotiator Role, Pt. 1",
-          link: "https://drive.google.com/file/d/1rmdqifC5m_3c9FYDZkrzsUampVKmUMaY/view" }
+          link: "https://drive.google.com/file/d/1rmdqifC5m_3c9FYDZkrzsUampVKmUMaY/view" },
+        { id: "d1-liens-lab", kind: "practice", sim: "lv1-sim", title: "Lien Verification Email Sim", label: "LV Email Sim", note: "Search for John Doe's settled file in CaseWorX, identify every lien holder, and verify each one's balance by e-mail (or a call)." },
+        { id: "d1-reduction-lab", kind: "practice", sim: "negotiation", aiCall: "Reduction Negotiation Calls", title: "Simulation: Reduction Call with a Provider", label: "Simulation", note: "Work out the figures first, then take the call with a provider's billing office." },
+        { id: "d1-check", kind: "practice", sim: "ln1-check", title: "Knowledge Check", label: "Knowledge Check", note: "Questions on today's lesson, scored out of 100, with feedback on every answer." }
       ]
     },
     {
@@ -98,22 +101,24 @@ window.LN_COURSE = {
           link: "https://www.canva.com/design/DAHabx7BhKE/BPidIfAISKJuol56ntSmZg/view" },
         { id: "d2-video", kind: "video", title: "The Lien Negotiator Role, Pt. 2",
           link: "https://drive.google.com/file/d/1sUjQCpEqkrvf802Ck23aajx4Z2ox8zgE/view" },
+        { id: "d2-plans-lab", kind: "practice", sim: "plans", title: "Simulation: ERISA & Government Plans", label: "Simulation", note: "Work a health plan's lien to the final payoff, audit a second plan's lien, then act on the ERISA and government plan letters on three files." },
         { id: "d2-tools", kind: "tools", title: "Know Your Tools", label: "Know Your Tools",
           note: "Everything you use to work a settled case, before you start yours.",
           items: [
-            { icon: "🗂", name: "Lien Desk", what: "Your assigned case, start to finish: Tasks, Case File, Email, Net Sheet and Drafts in one place.", how: "Top bar → 🗂 Lien Desk, or the Case Activity step.", go: "desk" },
+            { icon: "🗂", name: "Lien Desk", what: "Your assigned case, start to finish: Tasks, Case File, Email (with its Drafts) and the Net Sheet in one place.", how: "Top bar → 🗂 Lien Desk, or the Case Activity step.", go: "desk" },
             { icon: "📁", name: "Case File", what: "The release(s), the settlement letter, itemized bills and ledgers, the PIP log, lien notices and payoff letters, the cost ledger and the retainer.", how: "Check every date: a bill or payoff can be out of date." },
             { icon: "📊", name: "PIP Log", what: "What the PIP carrier paid each provider, and when. The provider's own ledger can lag behind it.", how: "Square every bill with it: charges – PIP – other payments – adjustments = balance owed." },
             { icon: "🧮", name: "Net Sheet", what: "NET SETTLEMENT CALCULATIONS: settlement, fees, expenses, medical bills, non-medical liens, total net settlement.", how: "✓ Check initial sheet (Day 2) and ✓ Check final sheet (Day 3) tell you what ties out." },
             { icon: "✉️", name: "Email", what: "Your inbox for the case: the trainer, each provider's billing office, the lienholders and the client.", how: "Subject: Type of Request | LAST NAME, FIRST NAME. Include the client's full name and DOL." },
-            { icon: "✍️", name: "Drafts", what: "The BILL REDUCTION REQUEST letter and the SETTLEMENT CLOSING STATEMENT, with a live preview.", how: "MED - Provider's name - Reduction Request (your first name) · Client's Name – Closing Statement (your name)." },
+            { icon: "✍️", name: "Email › Drafts", what: "Inside Email: write the BILL REDUCTION REQUEST letter and the SETTLEMENT CLOSING STATEMENT, with a live preview, then attach them to your e-mail.", how: "✉️ Email → ✍️ Drafts. Name them: MED - Provider's name - Reduction Request (your first name) · Client's Name – Closing Statement (your name)." },
             { icon: "🔎", name: "NPI Lookup", what: "Find a provider that isn't easily identifiable.", how: "npino.com, or npidb.org.", link: "https://npino.com/" },
             { icon: "🏅", name: "Automated Grader", what: "Scores each day's case work out of 100, with what earned and missed points.", how: "Lien Desk → 📋 Tasks shows your score; it updates as you work." }
           ] },
         { id: "d2-lab", kind: "lab", stage: "day2", title: "Your Case: the Release, the Initial Net Sheet and the Reduction Request", label: "Case Activity",
           note: "You're assigned a settled case. Download the Settlement Release(s) and handle the process from there: email the release(s) to your trainer, who sends back the fully executed release. Once it's in, draft the initial Net Sheet, up to the point where you'll send the Reduction Request." },
         { id: "d2-netsheet", kind: "netsheet", stage: "initial", title: "The Initial Net Sheet", label: "Initial Net Sheet",
-          note: "Work your case's Net Sheet right here: the settlement, the fee, the expenses, and each provider's balance squared with the PIP log. Then ✓ Check initial sheet." }
+          note: "Work your case's Net Sheet right here: the settlement, the fee, the expenses, and each provider's balance squared with the PIP log. Then ✓ Check initial sheet." },
+        { id: "d2-check", kind: "practice", sim: "ln2-check", title: "Knowledge Check", label: "Knowledge Check", note: "Questions on today's lesson, scored out of 100, with feedback on every answer." }
       ]
     },
     {
@@ -157,15 +162,6 @@ window.LN_COURSE = {
         ]
       },
       modules: [
-        { id: "d3-handouts", kind: "files", title: "Digital Handouts", label: "Digital Handouts", group: "AM · Answering Process Questions",
-          note: "Individual activity: read these before you answer the process questions.",
-          items: [
-            { title: "Required Documents", link: "https://drive.google.com/file/d/1StatfcTr35aMbYdM6_rSTLlSa-spKuz5/view" },
-            { title: "Settlement Resistance", link: "https://drive.google.com/file/d/1jBDzp-duJfdKEaCwN8FLQbXGI63cHpk5/view" },
-            { title: "Settlement Release", link: "https://drive.google.com/file/d/1jGDi755qwt8voha7AQbcPHjDFiuAC8Du/view" },
-            { title: "Net Sheet", link: "https://drive.google.com/file/d/1DoNix0hVil6jPpcPQoiuOd8D4ZhGZ4fC/view" },
-            { title: "Closing Statement", link: "https://drive.google.com/file/d/1Mj926nXo1mZoRFFuhfeGdD8xROHX0j4H/view" }
-          ] },
         { id: "d3-questions", kind: "questions", title: "Process Questions", label: "Process Questions", group: "AM · Answering Process Questions",
           naming: "Lien_Negotiator_Process_Questions_Answers (your name)",
           // core: the five the facilitator uses when time is limited. keys: the automated grader's key concepts, each
@@ -211,10 +207,12 @@ window.LN_COURSE = {
               ["Example", "DOE, JOHN TEST - Closing Statement and Settlement Release Form/s"]
             ], pre: "Good day!\n\nCongratulations on your case settlement! I hope this message finds you well. Please find attached your closing statement and settlement release for your review and signature. Kindly review the documents, sign them, and return them to me once completed.\n\nIf you have any questions, please feel free to reach out.\n\nThank you for your prompt attention.\n\nBest regards," }
           ] },
+        { id: "d3-closing-lab", kind: "practice", sim: "disbursement", title: "Simulation: Closing & Disbursement", label: "Simulation", note: "Square the final figures, match the net sheet to the closing statement, and disburse in the right order." },
         { id: "d3-lab", kind: "lab", stage: "day3", title: "Your Case: Updated Bills, Reductions and the Closing Statement", label: "Case Activity", group: "Live Demo · Your Case",
           note: "Continue your case, step by step, just like the demo: request updated bills and payoffs where the file is out of date (the provider sends the corrected bill), send your Reduction Requests, finalize the Net Sheet, draft the Closing Statement, and send it with the Settlement Release Form(s) to the client." },
         { id: "d3-netsheet", kind: "netsheet", stage: "final", title: "The Final Net Sheet", label: "Final Net Sheet", group: "Live Demo · Your Case",
           note: "Finalize your Net Sheet here: the corrected bills, the updated payoffs and each agreed reduction. Then ✓ Check final sheet. Your Closing Statement must match it exactly." },
+        { id: "d3-check", kind: "practice", sim: "ln3-check", title: "Knowledge Check", label: "Knowledge Check", note: "Questions on the demo and the closing work, scored out of 100, with feedback on every answer." },
         { id: "d3-shadowing", kind: "videos", title: "Shadowing and Training Video Viewing", label: "Training & Shadowing Videos", group: "PM · Shadowing and Training Video Viewing",
           note: "Please go over these videos for your next task.",
           items: [

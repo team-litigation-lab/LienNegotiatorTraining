@@ -67,6 +67,13 @@ function audit(){
   return bad;
 }
 
+// ▶ Next: a 🎯 Skill Activity's Next opens that activity in the 🧪 Practice Lab (the step moves on), and the walk-through comes back to the lesson
+const nextStep = async (pg) => {
+  const act = await pg.locator('.stage-activity').count(), want = act ? await pg.evaluate(() => stepsOf(dayByNum(state.dayNum))[state.step].module.id) : null;
+  await pg.click('.next-btn');
+  if (act) { if (!(await pg.evaluate((w) => state.view === 'lab' && state.labId === w, want))) throw new Error('a Skill Activity\'s Next opens its own activity in the Practice Lab'); await pg.click('.lab-backbar .back-link'); await pg.waitForSelector('.player-bar'); }
+  if (await pg.locator('.stage-kb').count() && !/api\/launch\?tool=kb/.test(await pg.getAttribute('.kb-btn', 'href'))) throw new Error('the Knowledge Base step links the Knowledge Base');
+};
 (async () => {
   const browser = await chromium.launch();
   const fail = [];
@@ -82,7 +89,7 @@ function audit(){
       await p.click(`#day-${day} .module-start-btn`); await p.waitForSelector('.obj-list'); await check(`${who}day ${day} objectives`);
       await p.click('.stage-bar .btn-primary'); await p.waitForSelector('.stage');
       const total = Number((await p.textContent('.step-count')).match(/of (\d+)/)[1]);
-      for (let i = 1; i <= total; i++) { await check(`${who}day ${day} step ${i}`); if (i < total) await p.click('.next-btn'); }
+      for (let i = 1; i <= total; i++) { await check(`${who}day ${day} step ${i}`); if (i < total) await nextStep(p); }
       await p.click('.nav button:has-text("Dashboard")'); await p.waitForSelector('.day-card');
     }
   };
@@ -90,7 +97,8 @@ function audit(){
   await p.waitForSelector('.day-card'); await check('dashboard');
   await days('');
   await p.click('.nav button:has-text("Lien Desk")'); await p.waitForSelector('.ld-head');
-  for (const t of ['Tasks', 'Case File', 'Email', 'Net Sheet', 'Drafts']) { await p.click(`.ld-tabs button:has-text("${t}")`); await check(`Lien Desk ${t}`); }
+  for (const t of ['Tasks', 'Case File', 'Email', 'Net Sheet']) { await p.click(`.ld-tabs button:has-text("${t}")`); await check(`Lien Desk ${t}`); }
+  await p.click('.ld-tabs button:has-text("Email")'); await p.click('.ld-box button:has-text("Drafts")'); await check('Lien Desk Email › Drafts');
   // a trainer (a direct visit and the admin password): the days with the 🔒 Trainer notes in the side panel
   p = await open();
   await p.goto(BASE); await p.waitForSelector('#gate-apass');
