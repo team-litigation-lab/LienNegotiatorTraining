@@ -20,6 +20,14 @@ const stopped = (p, sel, type) => p.evaluate(([sel, type]) => {
   el.dispatchEvent(e); return e.defaultPrevented;
 }, [sel, type]);
 
+// 🗂 the Lien Desk's Case File: is a document's ⬇ Download / Print button there to use? (a course document stays in the
+// course: a trainee has none; a trainer does)
+const deskPrint = async (p) => {
+  await p.evaluate(() => { goto('desk'); LNDesk.tab('file'); });
+  await p.waitForSelector('.ld-doc', { state: 'attached' });
+  return p.evaluate(() => { const b = [...document.querySelectorAll('.ld-view-bar button')].find((x) => /Download \/ Print/.test(x.textContent)); return !!b && getComputedStyle(b).display !== 'none'; });
+};
+
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
@@ -69,6 +77,11 @@ const stopped = (p, sel, type) => p.evaluate(([sel, type]) => {
   assert.match(await mark(pop), /Grace Hopper/, 'a pop-up tool window carries the watermark');
   await pop.close();
 
+  // 🗂 a Lien Desk document has no ⬇ Download / Print for a trainee, and LNDesk.print() doesn't print it (no blank page)
+  assert.equal(await deskPrint(p), false, 'a trainee sees no Download / Print on a Lien Desk document');
+  assert.equal(await p.evaluate(() => { const w = document.querySelector('.ld-doc').contentWindow, p0 = w.print; let called = false;
+    w.print = () => { called = true; }; LNDesk.print(); w.print = p0; return called; }), false, "LNDesk.print() doesn't print a course document for a trainee");
+
   // Log out lifts it.
   await p.evaluate(() => logout());
   await p.waitForFunction(() => window.state && state.view === 'login');
@@ -90,6 +103,7 @@ const stopped = (p, sel, type) => p.evaluate(([sel, type]) => {
   await a.click('.nav button:has-text("Admin")');
   await a.waitForSelector('.admin-table');
   assert.equal(await mark(a), '', 'a trainer in Admin has no watermark');
+  assert.equal(await deskPrint(a), true, 'a trainer sees Download / Print on a Lien Desk document');
   await actx.close();
 
   await browser.close();
