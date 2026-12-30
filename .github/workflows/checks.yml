@@ -49,3 +49,4 @@ jobs:
           node .github/scripts/save-on-leave.cjs http://localhost:8787/
           node .github/scripts/sheet-reveal.cjs http://localhost:8787/
           node .github/scripts/compliance-monitor.cjs http://localhost:8787/
+          node .github/scripts/staff-lab.cjs http://localhost:8787/ "LIEN NEGOTIATION" 3 d3-closing-session

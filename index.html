@@ -478,16 +478,48 @@ body::before{opacity:.40;}
   main.main-player .obj-list li,main.main-player .outline{font-size:14.5px;}
   main.main-player ~ .footer-note{padding:6px 24px 10px;}
 }
+/* 🎯 a Practice Lab session (js/lsh-practice.js): Lien Verification's styles */
+.stage-module:has(.px-box) .stage-body{overflow-y:auto;}
+.stage-module:has(.px-box) .stage-banner{color:#7A3E0C !important;}
+.px-box{display:flex;flex-direction:column;gap:10px;color:var(--ink);}
+.px-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#E3E6F2;font-size:13px;}
+.px-card{background:#FBF9F6;border-radius:12px;padding:12px 16px;}
+.px-card h3{margin:0 0 6px;font-size:20px;color:var(--navy);}
+.px-card p{margin:0 0 8px;}
+.px-meta{font-size:13.5px;color:#4A5160;}
+.px-brief ul{margin:6px 0 0;padding-left:18px;font-size:14px;}
+.px-line{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;padding:8px 12px;border-left:4px solid var(--orange);background:#F1EEE8;border-radius:6px;}
+.px-who{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7A4A1D;}
+.px-say{font-size:15px;font-style:italic;}
+.px-q{font-weight:700;font-size:15.5px;}
+.px-opts{display:flex;flex-direction:column;gap:6px;}
+.px-opt{text-align:left;padding:10px 14px;border-radius:10px;border:1.5px solid #CFC9BF;background:#fff;color:var(--ink);font:inherit;font-size:14.5px;cursor:pointer;min-height:44px;}
+.px-opt:hover:not(:disabled),.px-opt:focus-visible{border-color:var(--orange);outline:none;}
+.px-opt:disabled{cursor:default;opacity:.75;}
+.px-opt.ok{border-color:#11734b;background:#E3F3EA;opacity:1;}
+.px-opt.bad{border-color:#b10202;background:#FBE4E1;opacity:1;}
+.px-fb{margin-top:8px;padding:8px 12px;border-radius:8px;font-size:14px;}
+.px-fb.ok{background:#E3F3EA;color:#0E5A3A;}
+.px-fb.bad{background:#FBE4E1;color:#8A1C12;}
+.px-fields{display:flex;flex-direction:column;gap:6px;}
+.px-fields .field input,.px-num input{width:100%;}
+.px-order{margin:0 0 8px;padding-left:22px;display:flex;flex-direction:column;gap:4px;font-size:14.5px;}
+.px-order li.ok{color:#0E5A3A;} .px-order li.bad{color:#8A1C12;}
+.px-should{font-size:13px;color:#4A5160;}
+.px-next{display:flex;justify-content:flex-end;margin-top:10px;}
+    var kids = [].filter.call(sb.children, function(c){ return !c.matches(".px-box, .slide-frame, .guide, .frame"); });
 </style>
 <link rel="stylesheet" href="/css/ln-deck.css?v=2026.11.26">
 <script src="/js/portal-gate.js?v=2026.10.23-dashboard"></script>
 <script src="/js/ln-course.js?v=2026.11.11"></script>
 <script src="/js/ln-desk-cases.js?v=2026.11.12"></script>
-<script src="/js/ln-scorecard.js?v=2026.12.03-std"></script>   <!-- 🏅 the course's grading (Lien Desk case work, Net Sheets, process questions) -->
+<script src="/js/ln-scorecard.js?v=2026.12.30-lab"></script>   <!-- 🏅 the course's grading (Lien Desk case work, Net Sheets, process questions) -->
 <script src="/js/lsh-scorecard.js?v=2026.12.03-cmfeat"></script>   <!-- 🏅 the standard LSH Scorecard (the same file in every linear course) -->
 <script src="/js/ln-scorecard-setup.js?v=2026.12.03-cmfeat"></script>
-<script src="/js/lsh-staff.js?v=2026.12.29a"></script>   <!-- 🧑‍💼 the self-paced staff edition: does nothing for a trainee or a trainer -->
-<script src="/js/lsh-staff-demos.js?v=2026.12.29a"></script>   <!-- 🧑‍💼 no demos in the staff edition -->
+<script src="/js/lsh-staff.js?v=2026.12.30k"></script>   <!-- 🧑‍💼 the self-paced staff edition: does nothing for a trainee or a trainer -->
+<script src="/js/lsh-practice.js?v=2026.12.30b"></script>   <!-- 🎯 plays a Practice Lab session (the staff edition's) -->
+<script src="/js/lsh-staff-lab.js?v=2026.12.30b"></script>   <!-- 🧑‍💼 the Practice Lab sessions staff do in place of the demos -->
+<script src="/js/lsh-staff-demos.js?v=2026.12.30b"></script>   <!-- 🧑‍💼 no demos in the staff edition -->
 <style>html.lsh-booting #app{visibility:hidden;}</style>
 <script>document.documentElement.classList.add("lsh-booting");setTimeout(function(){document.documentElement.classList.remove("lsh-booting");},4000);</script>
 </head>
@@ -659,7 +691,8 @@ const KIND = {
   lab: { icon: "🗂", label: "Case Activity", chip: "🗂 The Lien Desk" },
   videos: { icon: "🎬", label: "Videos", chip: "🎬 The Videos" },
   tools: { icon: "🧰", label: "Know Your Tools", chip: "🧰 Know Your Tools" },
-  netsheet: { icon: "🧮", label: "Net Sheet", chip: "🧮 Your Net Sheet" }
+  netsheet: { icon: "🧮", label: "Net Sheet", chip: "🧮 Your Net Sheet" },
+  practice: { icon: "🧪", label: "Practice Lab", chip: "🧪 Practice Lab" }
 };
 // A module's own label (Live Demo, Shadowing Video …), else its kind's.
 function modLabel(m){ return m.label || KIND[m.kind].label; }
@@ -871,7 +904,7 @@ function viewPlayer(){
     body = `<div class="done-box">
       <div class="done-icon">${state.isAdmin || all ? "🎉" : "🧭"}</div>
       <h2>${state.isAdmin ? "End of the day's steps" : all ? `Day ${d.day} is complete` : "Almost there"}</h2>
-      <p>${state.isAdmin ? "Trainees reach this step after every module; their day is recorded as complete here." : all ? "Every module is done and your progress is saved to your account." : "Go through every module first: a module counts as done once you move on from it with Next."}</p>
+      <p>${state.isAdmin ? "Trainees reach this step after every module; their day is recorded as complete here." : all ? "Every module is done and your progress is saved to your account." : `Still to finish: ${esc(d.modules.filter((m) => !moduleDone(Object.assign({ day: d.day }, m))).map(modLabel).join(", "))}. Case work and a Net Sheet count once the work is done and checked, a Practice Lab once it is scored, and the rest once you move on with Next.`}</p>
       ${d.modules.length > 4 ? `<p class="done-count">${state.isAdmin ? d.modules.length + " modules" : `${dayCount(d)} of ${d.modules.length} modules done`}</p>` : `<ul class="outline">${d.modules.map((m, j) => `<li>${!state.isAdmin && moduleDone(Object.assign({ day: d.day }, m)) ? "✅" : KIND[m.kind].icon} <b>Module ${j + 1}: ${esc(modLabel(m))}</b></li>`).join("")}</ul>`}
       ${d.wrapUp ? `<div class="wrap-box"><h3>${esc(d.wrapUp.h)}</h3><p>${esc(d.wrapUp.p)}</p><ol>${d.wrapUp.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>${d.wrapUp.note ? `<p class="wrap-note">📅 ${esc(d.wrapUp.note)}</p>` : ""}</div>` : ""}
       <div class="done-actions"><button class="btn btn-ghost" onclick="goto('dashboard')">Back to the Dashboard</button>${next ? `<button class="btn btn-primary" onclick="goto('day',${next.day})">Day ${next.day} →</button>` : ""}</div>
@@ -943,6 +976,7 @@ function moduleBody(m){
       <div class="doc-frame"><iframe src="${esc(lnEmbed.video(it.link))}" title="${esc(it.title)}" allow="fullscreen" allowfullscreen loading="lazy"></iframe></div>`
       + frameNote(`${m.note ? m.note + " " : ""}${it.title}: ${k + 1} of ${m.items.length}.`, lnEmbed.page("video", it.link));
   }
+  if(m.kind === "practice") return CSPractice.html(m);
   if(m.kind === "questions"){
     const a = answersOf(m.id);
     const n = m.questions.filter((q, j) => (a[j] || "").trim()).length;

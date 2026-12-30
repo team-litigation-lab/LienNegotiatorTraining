@@ -35,6 +35,8 @@ function piecesOf(d, rec, prog){
   const out = [];
   d.modules.forEach((m) => {
     if(m.kind === "lab") out.push({ kind: "case", label: "Case work", title: m.title, score: isNum(dp.deskScore) ? dp.deskScore : null });
+    const px = ((prog || {}).practice || {})[m.id];   // 🧪 the staff edition's Practice Lab session (one added after they finished the day isn't asked of them)
+    if(m.kind === "practice" && (px || !(dp.done && dp.doneAt && String(dp.doneAt) < m.since))) out.push({ kind: "practice", label: "Practice Lab", title: m.title, score: px && isNum(px.best) ? px.best : null });
     if(m.kind === "netsheet"){ const c = sheetCheck(prog, m.stage); out.push({ kind: "netsheet", label: "Net Sheet", title: m.title, score: c ? Math.round(c.passed / c.total * 100) : null }); }
     if(m.kind === "questions") out.push({ kind: "questions", label: "Process questions", title: m.title, score: ag[m.id] && isNum(ag[m.id].score) ? ag[m.id].score : null });
   });
@@ -137,11 +139,25 @@ function questionsRow(d, m, prog){
   if(better.length) better.push("Then press Check again.");
   return { name: m.title, sub: `Process questions · ${plural(per.length, "question")}`, score: s, why, great, wrong, better };
 }
+// (from Lien Verification's js/cs-scorecard.js)
+function practiceRow(d, m, prog){
+  const r = ((prog || {}).practice || {})[m.id];
+  if(!r || !isNum(r.best)) return { name: m.title, sub: "Practice · not run yet", score: null,
+    why: ["Not run yet, so it isn't in the day's score."], great: [], wrong: [], better: [`Open ${m.title} in Day ${d.day}'s steps and play it through (${PASS} passes).`] };
+  const runs = r.runs || 1, b = r.best;
+  return { name: m.title, sub: `Practice · best of ${plural(runs, "run")}`, score: b,
+    why: [runs > 1 ? `Best of ${plural(runs, "run")}${isNum(r.last) ? ` (last run ${r.last})` : ""}: a lower run never lowers it.` : "1 run so far.",
+      "Points earned out of the points there are, out of 100.", passLine(b)],
+    great: b >= 100 ? ["Every step answered right."] : b >= PASS ? [`Passed at ${b}: most of the steps answered right.`] : b > 0 ? [`${b} of the 100 points earned.`] : [],
+    wrong: b < 100 ? [`${100 - b} of the 100 points were lost. Which steps were missed wasn't recorded: the session shows each step's feedback during the run only.`] : [],
+    better: b >= 100 ? [] : [b >= PASS ? "Practice again to lift the score: read each step's feedback before moving on." : `Go back over the feedback, then practice again: aim for ${PASS} or more.`] };
+}
 function rowsOf(d, rec, prog){
   const out = [];
   d.modules.forEach((m) => {
     if(m.kind === "lab") out.push(caseRow(d, m, rec, prog));
     if(m.kind === "netsheet") out.push(netsheetRow(d, m, prog));
+    if(m.kind === "practice") out.push(practiceRow(d, m, prog));
     if(m.kind === "questions") out.push(questionsRow(d, m, prog));
   });
   return out;
